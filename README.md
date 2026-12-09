@@ -92,7 +92,7 @@ GEMINI_API_KEY=your-key-here
 - [x] Step 1: Stack and project setup
 - [x] Step 2: Repository structure, config, security headers, domain schemas, tests
 - [x] Step 3: Deterministic net-realization & flip-point engine
-- [ ] Step 4: Market data layer with provenance & staleness
+- [x] Step 4: Market data layer with provenance & staleness
 - [ ] Step 5: Gemini intent parser & multilingual explainer
 - [ ] Step 6: Verdict UI, sliders, local-offer check, voice input, share card
 - [ ] Step 7: Final checks and full documentation
@@ -122,6 +122,37 @@ every cost assumption, so those thresholds are solved exactly. Lot size and shar
 pool size change the number of vehicles, so they are scanned in whole quintals. Example
 from the tests: *Pune beats Latur only if freight drops below ₹30.16/km, or the lot (or a
 shared truck) reaches 40 qtl.*
+
+## Market data
+
+| Piece | Where | Notes |
+|---|---|---|
+| Mandis | `src/data/mandis.ts` | Latur, Pune, Solapur, Akola, Nashik, Kolhapur APMCs |
+| Origins + distances | `src/data/origins.ts` | 7 taluka towns; approximate road km to every mandi, bundled (no routing API) |
+| Default costs | `src/data/defaults.ts` | Typical per-crop starting values for every slider; all editable |
+| Snapshot | `src/data/snapshot.json` | 20 illustrative quotes, schema-validated at load |
+| Live data (optional) | `src/data/agmarknet.ts` | data.gov.in Agmarknet daily prices, server-side only |
+
+**Provenance.** Every quote carries `source`, `sourceKind` (`snapshot` / `live`), `mandiName`,
+`gradeBasis`, `unit`, `minPrice`, `modalPrice`, `maxPrice` and `asOfDate`.
+
+**Freshness** is counted in Indian calendar days: **Fresh** (0–1 days old), **Aging**
+(2 days), **Stale** (more than 2 days). The snapshot is dated, so it honestly turns stale
+over time rather than pretending to be current.
+
+**Live mode with fallback.** With `MARKET_DATA_MODE=live-with-fallback` and a
+`DATA_GOV_IN_API_KEY`, the server fetches today's Maharashtra quotes. Live quotes replace
+snapshot quotes mandi by mandi, and each quote keeps its own source label. Any failure
+(no key, timeout, HTTP error, malformed response, no matching records) falls back to the
+snapshot and reports the reason; the API key never appears in logs or errors.
+
+**Demo scenarios** (locked by `tests/data/demoScenarios.test.ts`):
+
+- *50 qtl soybean from Ausa*: Pune shows ₹200/qtl more than Latur but pays ₹2,748 less in
+  total. Pune would only win below ₹31.13/km freight or from a 65 qtl lot. A full shared
+  truck (100 qtl) flips the verdict to Pune.
+- *50 qtl tur from Ausa*: here the farther Pune market genuinely pays more, so the app
+  says so.
 
 ## Honesty note
 

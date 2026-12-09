@@ -1,21 +1,21 @@
+import { COST_LIMITS, ENGINE } from "@/config";
 import type { CostAssumptions } from "@/schemas/domain";
 import { computeOption, type PricingInput } from "./netRealization";
 import type { FlipPoint, MarketOption } from "./types";
 
 type ContinuousParameter = Exclude<keyof CostAssumptions, "vehicleCapacityQtl">;
 
-/** Search ranges match the limits in CostAssumptionsSchema. */
+/** Flip points are searched across the same limits the schema enforces. */
 export const CONTINUOUS_FLIP_RANGES: Readonly<Record<ContinuousParameter, readonly [number, number]>> = {
-  vehicleRatePerKm: [0, 500],
-  tripFixedCost: [0, 50_000],
-  hamaliPerQtl: [0, 1_000],
-  commissionPct: [0, 15],
-  mandiCessPct: [0, 10],
-  transitShrinkagePct: [0, 20],
+  vehicleRatePerKm: COST_LIMITS.vehicleRatePerKm,
+  tripFixedCost: COST_LIMITS.tripFixedCost,
+  hamaliPerQtl: COST_LIMITS.hamaliPerQtl,
+  commissionPct: COST_LIMITS.commissionPct,
+  mandiCessPct: COST_LIMITS.mandiCessPct,
+  transitShrinkagePct: COST_LIMITS.transitShrinkagePct,
 };
 
-/** Largest lot size (qtl) scanned for lot-size flip points. Keeps slider updates instant. */
-export const FLIP_SCAN_MAX_QTL = 2_000;
+export const FLIP_SCAN_MAX_QTL = ENGINE.flipScanMaxQtl;
 
 /** Winner's take-home minus runner-up's take-home (positive = winner still ahead). */
 function margin(input: PricingInput, winner: MarketOption, runnerUp: MarketOption): number {
@@ -26,15 +26,13 @@ function withCost(input: PricingInput, key: ContinuousParameter, value: number):
   return { ...input, costs: { ...input.costs, [key]: value } };
 }
 
-/** Samples per range when looking for a sign change in the margin. */
-const FLIP_SAMPLES = 64;
 
 /** Narrow a bracketing interval [a, b] (margin(a) ≥ 0 > margin(b) or the reverse) to the break-even point. */
 function bisect(f: (x: number) => number, a: number, b: number): number {
   let lo = a;
   let hi = b;
   const loSign = f(lo) >= 0;
-  for (let i = 0; i < 80; i += 1) {
+  for (let i = 0; i < ENGINE.flipBisectIterations; i += 1) {
     const mid = (lo + hi) / 2;
     if (f(mid) >= 0 === loSign) lo = mid;
     else hi = mid;
@@ -59,7 +57,7 @@ function continuousFlip(
   const current = input.costs[key];
   const f = (x: number) => margin(withCost(input, key, x), winner, runnerUp);
 
-  const xs = [...Array.from({ length: FLIP_SAMPLES + 1 }, (_, i) => lo + ((hi - lo) * i) / FLIP_SAMPLES), current]
+  const xs = [...Array.from({ length: ENGINE.flipSamples + 1 }, (_, i) => lo + ((hi - lo) * i) / ENGINE.flipSamples), current]
     .filter((x) => x >= lo && x <= hi)
     .sort((a, b) => a - b);
   const ms = xs.map(f);

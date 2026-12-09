@@ -1,7 +1,7 @@
 import { DEFAULT_WAITING_CHARGE_PER_VEHICLE, type DecisionInput } from "@/schemas/domain";
 import { computeFreight } from "./freight";
 import { gradeAdjustedPrice } from "./grade";
-import { LOCAL_OPTION_ID, type MarketOption, type OptionResult } from "./types";
+import { buyerOptionId, LOCAL_OPTION_ID, type MarketOption, type OptionResult } from "./types";
 
 /** The inputs that affect an option's take-home. */
 export type PricingInput = Pick<DecisionInput, "quantityQtl" | "qualityGrade" | "sharedTruckPoolQtl" | "costs"> &
@@ -30,9 +30,11 @@ export function computeOption(option: MarketOption, input: PricingInput): Option
     const offer = option.offerPerQtl;
     const cuts = option.deductionPerQtl ?? 0;
     return {
-      optionId: option.id ?? LOCAL_OPTION_ID,
-      label: option.label ?? "Local buyer offer",
+      optionId: option.buyer ? buyerOptionId(option.buyer.number) : LOCAL_OPTION_ID,
+      // An English label for logs and the API; screens and explanations name options with optionDisplayName.
+      label: option.buyer ? option.buyer.name || `Buyer ${option.buyer.number}` : "Local buyer offer",
       kind: "local",
+      buyer: option.buyer,
       headlinePerQtl: offer,
       gradeAdjustedPerQtl: offer,
       deductionsPerQtl: {

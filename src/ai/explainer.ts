@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EXPLANATION } from "@/config";
 import type { Verdict } from "@/engine/types";
 import type { Language } from "@/schemas/domain";
 import { buildVerdictFacts } from "./facts";
@@ -10,8 +11,8 @@ const LANGUAGE_NAMES: Readonly<Record<Language, string>> = { en: "English", hi: 
 
 const AiExplanationSchema = z
   .object({
-    headline: z.string().trim().min(1).max(220),
-    points: z.array(z.string().trim().min(1).max(320)).min(1).max(4),
+    headline: z.string().trim().min(1).max(EXPLANATION.maxHeadlineLength),
+    points: z.array(z.string().trim().min(1).max(EXPLANATION.maxPointLength)).min(1).max(EXPLANATION.maxPoints),
   })
   .strict();
 

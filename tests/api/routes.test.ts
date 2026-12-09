@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { API, LIMITS } from "@/config";
 
 type Handler = (request: Request) => Promise<Response>;
 let parsePOST: Handler;
@@ -55,7 +56,7 @@ describe("POST /api/parse", () => {
   });
 
   it("rejects oversized bodies", async () => {
-    const res = await parsePOST(post({ text: "a".repeat(20_000) }));
+    const res = await parsePOST(post({ text: "a".repeat(LIMITS.maxBodyBytes + 1) }));
     expect(res.status).toBe(413);
   });
 
@@ -78,8 +79,9 @@ describe("POST /api/parse", () => {
 
   it("rate-limits a single client", async () => {
     const statuses: number[] = [];
-    for (let i = 0; i < 22; i += 1) statuses.push((await parsePOST(post({ text: "soybean" }, "203.0.113.9"))).status);
-    expect(statuses.slice(0, 20).every((s) => s === 200)).toBe(true);
+    const limit = API.rateLimits.parse;
+    for (let i = 0; i <= limit; i += 1) statuses.push((await parsePOST(post({ text: "soybean" }, "203.0.113.9"))).status);
+    expect(statuses.slice(0, limit).every((s) => s === 200)).toBe(true);
     expect(statuses.at(-1)).toBe(429);
   });
 });

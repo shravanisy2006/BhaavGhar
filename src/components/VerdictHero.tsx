@@ -1,13 +1,14 @@
 "use client";
 
+import { headlineTrap } from "@/lib/verdictData";
 import { useCallback } from "react";
 import type { FreshnessInfo } from "@/data/freshness";
 import type { Verdict } from "@/engine/types";
 import { primaryFlip } from "@/lib/flipGauge";
 import { formatRupees } from "@/lib/format";
 import { AnimatedNumber } from "./AnimatedNumber";
-import type { UiText } from "./i18n";
-import { flipSentence, optionName, vehiclePlanText } from "./labels";
+import { type UiText, optionDisplayName } from "@/i18n";
+import { flipSentence, vehiclePlanText } from "./labels";
 
 interface Props {
   t: UiText;
@@ -19,7 +20,7 @@ interface Props {
 /** The one answer: where to sell, what it pays, what it beats, and what would change it. */
 export function VerdictHero({ t, verdict, distances, freshness }: Props) {
   const { winner, runnerUp, localOfferCheck, marginVsRunnerUp } = verdict;
-  const trap = verdict.traps.find((tr) => tr.optionId !== "local-buyer");
+  const trap = headlineTrap(verdict);
   const flip = primaryFlip(verdict);
   const rupees = useCallback((n: number) => formatRupees(n), []);
 
@@ -28,13 +29,14 @@ export function VerdictHero({ t, verdict, distances, freshness }: Props) {
     lines.push({
       key: "trap",
       tone: "trap",
-      text: `⚠️ ${t.trapGain(trap.label, formatRupees(trap.headlineAdvantagePerQtl), formatRupees(trap.netShortfallTotal))}`,
+      text: `⚠️ ${t.trapGain(optionDisplayName(trap, t), formatRupees(trap.headlineAdvantagePerQtl), formatRupees(trap.netShortfallTotal))}`,
     });
   } else if (runnerUp && marginVsRunnerUp && runnerUp.kind !== "local") {
-    lines.push({ key: "gain", tone: "good", text: `↑ ${t.gainOver(formatRupees(marginVsRunnerUp.total), optionName(runnerUp, t))}` });
+    lines.push({ key: "gain", tone: "good", text: `↑ ${t.gainOver(formatRupees(marginVsRunnerUp.total), optionDisplayName(runnerUp, t))}` });
   }
   if (localOfferCheck) {
-    const buyer = optionName({ kind: "local", label: localOfferCheck.buyerLabel, optionId: localOfferCheck.buyerId }, t);
+    const buyerOption = verdict.ranked.find((r) => r.optionId === localOfferCheck.buyerId);
+    const buyer = buyerOption ? optionDisplayName(buyerOption, t) : t.localBuyer;
     lines.push(
       localOfferCheck.isOfferBetter
         ? { key: "local", tone: "good", text: `🤝 ${t.localGood(buyer, formatRupees(localOfferCheck.offerPerQtl))}` }
@@ -46,7 +48,7 @@ export function VerdictHero({ t, verdict, distances, freshness }: Props) {
     );
   }
   if (winner.kind === "local" && winner.payment === "later") {
-    lines.push({ key: "pay", tone: "trap", text: `⏳ ${t.paysLaterWarning(optionName(winner, t))}` });
+    lines.push({ key: "pay", tone: "trap", text: `⏳ ${t.paysLaterWarning(optionDisplayName(winner, t))}` });
   }
   // A stale winning price gets a bold warning instead of being hidden (all snapshot prices age).
   const fresh = winner.quote ? freshness[winner.quote.mandiId] : undefined;
@@ -65,7 +67,7 @@ export function VerdictHero({ t, verdict, distances, freshness }: Props) {
           <span className="rounded-full bg-cream/15 px-2.5 py-0.5 text-[11px] font-bold tracking-wide">{t.estimateTag}</span>
         </div>
         <p className="font-display mt-1 text-3xl leading-tight font-bold sm:text-4xl">
-          {optionName(winner, t)}
+          {optionDisplayName(winner, t)}
           {distances[winner.optionId] !== undefined ? (
             <span className="ml-2 align-middle text-base font-normal opacity-80">
               · {distances[winner.optionId]} {t.km}
@@ -102,7 +104,7 @@ export function VerdictHero({ t, verdict, distances, freshness }: Props) {
         ))}
         {flip && runnerUp ? (
           <p className="rounded-xl border border-dashed border-sage/50 px-3 py-2">
-            <span className="font-bold text-sage">🔁</span> {flipSentence(flip, optionName(runnerUp, t), t)}
+            <span className="font-bold text-sage">🔁</span> {flipSentence(flip, optionDisplayName(runnerUp, t), t)}
           </p>
         ) : null}
       </div>

@@ -1,19 +1,11 @@
+import { ENGINE } from "@/config";
 import type { CostAssumptions } from "@/schemas/domain";
 import type { FreightBreakdown, VehicleLine, VehicleType } from "./types";
 
 type VehicleCosts = Pick<CostAssumptions, "vehicleRatePerKm" | "tripFixedCost" | "vehicleCapacityQtl">;
 
-/**
- * Smaller vehicles, priced relative to the truck sliders so one "truck hire"
- * slider moves every vehicle together. Typical Maharashtra figures, editable via
- * the truck sliders; the factors themselves are transparent assumptions.
- *   tempo / pickup (chhota hathi): ~15 qtl, ~45% of truck ₹/km, ~50% of its trip fee
- *   mini truck: ~40 qtl, ~65% of truck ₹/km, ~75% of its trip fee
- */
-export const SMALL_VEHICLES: readonly { type: Exclude<VehicleType, "truck">; capacityQtl: number; rateFactor: number; fixedFactor: number }[] = [
-  { type: "tempo", capacityQtl: 15, rateFactor: 0.45, fixedFactor: 0.5 },
-  { type: "miniTruck", capacityQtl: 40, rateFactor: 0.65, fixedFactor: 0.75 },
-];
+/** Tempo and mini truck, priced relative to the truck sliders (see ENGINE.smallVehicles). */
+export const SMALL_VEHICLES = ENGINE.smallVehicles;
 
 interface Vehicle {
   readonly type: VehicleType;

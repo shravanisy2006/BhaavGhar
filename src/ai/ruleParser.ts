@@ -1,3 +1,4 @@
+import { PARSER } from "@/config";
 import { matchOrigin, ORIGINS } from "@/data/origins";
 import type { Commodity, Language, ParsedIntent, QualityGrade } from "@/schemas/domain";
 import { ParsedIntentSchema } from "@/schemas/domain";
@@ -79,7 +80,7 @@ export function parseWithRules(rawText: string): ParsedIntent {
   if (quantity.value === undefined) {
     // One bare, plausible lot size left over (e.g. "50 soybean latur") is taken as the quantity.
     const bare = text.match(/\d+(?:\.\d+)?/g) ?? [];
-    if (bare.length === 1 && Number(bare[0]) > 0 && Number(bare[0]) <= 2000) quantity = { value: Number(bare[0]), rest: text };
+    if (bare.length === 1 && Number(bare[0]) > 0 && Number(bare[0]) <= PARSER.maxBareQuantityQtl) quantity = { value: Number(bare[0]), rest: text };
   }
 
   const originText = findOrigin(normalizeDigits(rawText).toLowerCase());

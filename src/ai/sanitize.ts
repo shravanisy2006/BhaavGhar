@@ -1,5 +1,6 @@
-/** Longest farmer message we accept (characters, after cleanup). */
-export const MAX_USER_TEXT_LENGTH = 300;
+import { LIMITS } from "@/config";
+
+export const MAX_USER_TEXT_LENGTH = LIMITS.maxUserTextLength;
 
 const DEVANAGARI_DIGITS = "०१२३४५६७८९";
 

@@ -1,11 +1,11 @@
 "use client";
 
+import { headlineTrap } from "@/lib/verdictData";
 import { useState } from "react";
 import type { Verdict } from "@/engine/types";
 import { formatRupees } from "@/lib/format";
 import { buildWaterfall, type WaterfallStep } from "@/lib/waterfall";
-import type { UiText } from "./i18n";
-import { optionName } from "./labels";
+import { type UiText, optionDisplayName } from "@/i18n";
 
 const COST_COLOR: Record<string, string> = {
   freight: "bg-terracotta",
@@ -26,7 +26,7 @@ export function CostBreakdown({ t, verdict }: Props) {
   const { winner, ranked } = verdict;
   const trapIds = new Set(verdict.traps.map((tr) => tr.optionId));
   // Open on the trap when there is one: that's the price worth taking apart.
-  const defaultId = verdict.traps[0]?.optionId ?? winner.optionId;
+  const defaultId = headlineTrap(verdict)?.optionId ?? winner.optionId;
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const selected = ranked.find((r) => r.optionId === chosen) ?? ranked.find((r) => r.optionId === defaultId) ?? winner;
 
@@ -59,7 +59,7 @@ export function CostBreakdown({ t, verdict }: Props) {
               }`}
             >
               {o.optionId === winner.optionId ? "✅ " : trapIds.has(o.optionId) ? "⚠️ " : ""}
-              {optionName(o, t)}
+              {optionDisplayName(o, t)}
             </button>
           );
         })}
@@ -68,7 +68,7 @@ export function CostBreakdown({ t, verdict }: Props) {
       {/* One breakdown: the selected market's price, cost by cost, down to its net */}
       <figure className={`mt-4 rounded-2xl border p-3 ${isTrap ? "border-terracotta/40 bg-terracotta-soft/50" : "border-line bg-parchment/50"}`}>
         <figcaption className="flex items-baseline justify-between gap-2 font-bold">
-          <span>{optionName(selected, t)}</span>
+          <span>{optionDisplayName(selected, t)}</span>
           <span className={`tabular-nums ${isWinner ? "text-forest" : isTrap ? "text-terracotta-ink" : ""}`}>
             {formatRupees(selected.netPerQtl)}
             {t.perQtl}
@@ -77,7 +77,7 @@ export function CostBreakdown({ t, verdict }: Props) {
         {!isWinner ? (
           <p className="mt-1 flex items-center gap-2 text-xs font-semibold text-forest">
             <span className="inline-block w-6 border-t-2 border-dashed border-forest" aria-hidden="true" />
-            {t.bestNetLine(optionName(winner, t))} {formatRupees(winner.netPerQtl)}
+            {t.bestNetLine(optionDisplayName(winner, t))} {formatRupees(winner.netPerQtl)}
             {t.perQtl}
           </p>
         ) : null}

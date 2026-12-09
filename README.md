@@ -120,15 +120,25 @@ flowchart LR
 
 ```
 src/
+  config.ts     Every threshold in one place: cost limits, engine tuning, freshness days,
+                rate limits, timeouts, slider ranges, demo pacing
   schemas/      Zod domain contracts shared by every layer (strict, no unknown fields)
   engine/       Pure, deterministic money logic: no I/O, no React, no LLM
   data/         Mandis, origins + distance matrix, default costs, snapshot, freshness, live fetch
   ai/           Sanitizer, rule parser, facts sheet, templates, number guard, Gemini adapter
-  lib/          Env validation, HTTP helpers, rate limit, formatting, form state, scenarios, waterfall + flip-gauge helpers
+  lib/          Env validation, HTTP helpers, rate limit, formatting, form state, scenarios,
+                verdict readers (headline trap, reference date), waterfall + flip-gauge helpers
+  i18n/         All on-screen words in en / hi / mr, crop names and the one option-naming rule
   app/          Next.js page + API routes (parse, decide, market, health)
-  components/   Mobile-first UI and animations; renders engine output, never computes rupees itself
-tests/          190 Vitest unit tests (engine, data, AI, API routes, helpers)
+  components/   Mobile-first UI; app/ hooks (steps, market data, live demo), steps/ pages;
+                renders engine output, never computes rupees itself
+tests/          Vitest behaviour tests (engine, data, AI, API routes, cross-layer consistency)
 ```
+
+**One rule, one place.** Each limit lives in `src/config.ts` and the schema, flip-point search
+and sliders all read it. Shared decisions (which trap to warn about, which date an answer is
+"as of", how a buyer is named) are single functions used by the screens and the AI facts alike,
+and `tests/consistency.test.ts` checks the layers still agree.
 
 The engine is plain TypeScript, so the **same code** runs in the browser (instant sliders) and
 on the server (`/api/decide` recomputes everything and never trusts a client-sent verdict).
@@ -286,10 +296,13 @@ npm run check          # typecheck (strict) + ESLint + all unit tests
 npm run test:coverage  # coverage report
 ```
 
-- **190 unit tests**, about 99% line coverage of `engine`, `data`, `ai`, `lib` and `schemas`.
+- **Tests check behaviour, not numbers copied from the output.** A flip point is tested by moving
+  the input just past it and seeing the answer change; a break-even offer by offering ₹1 less and ₹1 more.
 - **Engine:** hand-worked rupee calculations, the deduction identity for every grade, flip points
   verified by recomputing both sides, pooling, ties, purity.
-- **Demo scenarios and scenario pills are locked by tests**, so a data edit cannot silently break the demo.
+- **Demo stories are checked as behaviour**, so a data edit cannot silently break what the demo claims.
+- **Cross-layer consistency:** schema limits, flip-search ranges, sliders and defaults agree; every
+  language has every text key; every crop from every village gets a full answer.
 - **Form state is tested:** voice/text fills the real fields, and "still needed" comes from the form, never from the sentence alone.
 - **Charts are tested too:** waterfall steps always land exactly on the engine's net; flip-gauge markers and proximity are checked.
 - **AI:** a fake Gemini covers valid output, injected fields, invented numbers (including Devanagari

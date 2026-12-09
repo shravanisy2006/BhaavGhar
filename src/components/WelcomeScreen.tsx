@@ -1,9 +1,9 @@
-import { COMMODITY_NAMES } from "@/ai/facts";
+import { COMMODITY_NAMES } from "@/i18n";
 import type { Scenario } from "@/lib/scenarios";
 import { COMMODITIES, type Commodity, type Language } from "@/schemas/domain";
 import { CropArt } from "./CropArt";
 import { FarmerScene } from "./FarmerScene";
-import type { UiText } from "./i18n";
+import type { UiText } from "@/i18n";
 import { BrandMark, LanguageToggle, ScenarioPills } from "./TopBar";
 
 interface Props {

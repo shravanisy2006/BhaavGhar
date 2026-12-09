@@ -48,7 +48,13 @@ describe("template explanations", () => {
 
   it("recommends a better local offer", () => {
     const e = templateExplanation(buildVerdictFacts(heroVerdict({ localBuyerOfferPerQtl: 4400 }), "en", NOW).facts);
-    expect(e.headline).toMatch(/^Take the local offer/);
+    expect(e.headline).toMatch(/^Sell to Local buyer/);
+  });
+
+  it("names the farmer's own buyer in the explanation, as on screen", () => {
+    const facts = buildVerdictFacts(heroVerdict({ buyerOffers: [{ name: "Shinde Traders", offerPerQtl: 4000 }] }), "en", NOW).facts;
+    expect(facts.localOffer?.buyerName).toBe("Shinde Traders");
+    expect(templateExplanation(facts).points.join(" ")).toMatch(/Shinde Traders's offer of ₹4,000\/qtl pays .* less/);
   });
 
   it("warns when prices are stale and labels demo data", () => {

@@ -70,7 +70,7 @@ describe("detectLanguage", () => {
 
 describe("live demo sentences", () => {
   it("parse completely in every language, so the self-playing demo always fills the form", async () => {
-    const { UI_TEXT } = await import("@/components/i18n");
+    const { UI_TEXT } = await import("@/i18n");
     for (const lang of ["en", "hi", "mr"] as const) {
       expect(parseWithRules(UI_TEXT[lang].demoSentence), lang).toMatchObject({
         commodity: "soybean",

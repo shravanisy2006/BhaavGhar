@@ -1,25 +1,10 @@
 "use client";
 
-import { EMPTY_BUYER, MAX_BUYERS, type BuyerDraft } from "@/lib/formState";
-import { BuyerOfferSchema } from "@/schemas/domain";
-import type { UiText } from "./i18n";
+import { buyerRowErrors, EMPTY_BUYER, MAX_BUYERS, type BuyerDraft } from "@/lib/formState";
+import type { UiText } from "@/i18n";
+import { FIELD } from "./app/layout";
 
-const INPUT =
-  "min-h-12 w-full rounded-xl border border-line bg-cream/60 px-3 text-base outline-none transition-colors focus-visible:border-forest focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-forest/25 aria-[invalid=true]:border-terracotta aria-[invalid=true]:bg-terracotta-soft";
-
-const toNumber = (s: string) => (s.trim() === "" ? Number.NaN : Number(s.replace(/,/g, "")));
-
-/** Which fields of a typed row the schema rejects (rows without a price are simply ignored). */
-function rowErrors(b: BuyerDraft): Set<string> {
-  if (b.offer.trim() === "") return new Set(b.name.trim() || b.cuts.trim() ? ["offerPerQtl"] : []);
-  const r = BuyerOfferSchema.safeParse({
-    name: b.name,
-    offerPerQtl: toNumber(b.offer),
-    deductionPerQtl: b.cuts.trim() === "" ? 0 : toNumber(b.cuts),
-    payment: b.payment,
-  });
-  return new Set(r.success ? [] : r.error.issues.map((i) => String(i.path[0])));
-}
+const INPUT = `${FIELD} text-base`;
 
 interface Props {
   t: UiText;
@@ -27,7 +12,7 @@ interface Props {
   onChange: (buyers: BuyerDraft[]) => void;
 }
 
-/** Up to three farm-gate offers: name, ₹/qtl, the buyer's cuts, and when they pay. */
+/** Up to MAX_BUYERS farm-gate offers: name, ₹/qtl, the buyer's cuts, and when they pay. */
 export function BuyerOffers({ t, buyers, onChange }: Props) {
   const rows = buyers.length ? buyers : [EMPTY_BUYER];
   const update = (i: number, patch: Partial<BuyerDraft>) => onChange(rows.map((b, j) => (j === i ? { ...b, ...patch } : b)));
@@ -36,7 +21,7 @@ export function BuyerOffers({ t, buyers, onChange }: Props) {
     <div className="flex flex-col gap-3">
       <p className="text-xs text-sage">{t.buyersHint}</p>
       {rows.map((b, i) => {
-        const errors = rowErrors(b);
+        const errors = buyerRowErrors(b);
         const id = `buyer-${i}`;
         return (
           <fieldset key={i} className="animate-rise-in rounded-2xl border border-line bg-cream/40 p-3">

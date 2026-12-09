@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LIMITS } from "@/config";
 import { collectAllowedNumbers, extractNumbers, normalizeDigits, sanitizeUserText, ungroundedNumbers } from "@/ai";
 import { formatDate, formatRupees } from "@/lib/format";
 
@@ -12,7 +13,7 @@ describe("sanitizeUserText", () => {
   });
 
   it("caps the length", () => {
-    expect(sanitizeUserText("a".repeat(5_000))).toHaveLength(300);
+    expect(sanitizeUserText("a".repeat(LIMITS.maxUserTextLength * 10))).toHaveLength(LIMITS.maxUserTextLength);
   });
 
   it("converts Devanagari digits", () => {

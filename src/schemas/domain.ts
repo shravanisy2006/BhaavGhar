@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COST_LIMITS, ENGINE, LIMITS } from "@/config";
 
 /**
  * Domain contracts shared by every layer (engine, data, ai, UI).
@@ -35,7 +36,11 @@ export type SourceKind = z.infer<typeof SourceKindSchema>;
 // ---------- Shared primitives ----------
 
 const Rupees = z.number().finite().nonnegative();
-const Percent = z.number().finite().min(0).max(100);
+/** A lot or load size in quintals. */
+const Quintals = z.number().finite().positive().max(LIMITS.maxQuantityQtl);
+/** A price or offer in ₹ per quintal. */
+const PricePerQtl = z.number().finite().positive().max(LIMITS.maxPricePerQtl);
+const within = ([min, max]: readonly [number, number]) => z.number().finite().min(min).max(max);
 const Slug = z
   .string()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lowercase slug, e.g. latur-apmc")
@@ -76,13 +81,13 @@ export type MarketQuote = z.infer<typeof MarketQuoteSchema>;
  */
 export const CostAssumptionsSchema = z
   .object({
-    vehicleRatePerKm: z.number().finite().min(0).max(500),
-    tripFixedCost: z.number().finite().min(0).max(50_000),
-    vehicleCapacityQtl: z.number().finite().positive().max(500),
-    hamaliPerQtl: z.number().finite().min(0).max(1_000),
-    commissionPct: Percent.max(15),
-    mandiCessPct: Percent.max(10),
-    transitShrinkagePct: Percent.max(20),
+    vehicleRatePerKm: within(COST_LIMITS.vehicleRatePerKm),
+    tripFixedCost: within(COST_LIMITS.tripFixedCost),
+    vehicleCapacityQtl: within(COST_LIMITS.vehicleCapacityQtl),
+    hamaliPerQtl: within(COST_LIMITS.hamaliPerQtl),
+    commissionPct: within(COST_LIMITS.commissionPct),
+    mandiCessPct: within(COST_LIMITS.mandiCessPct),
+    transitShrinkagePct: within(COST_LIMITS.transitShrinkagePct),
   })
   .strict();
 export type CostAssumptions = z.infer<typeof CostAssumptionsSchema>;
@@ -101,48 +106,49 @@ export type PaymentTerm = z.infer<typeof PaymentTermSchema>;
 export const BuyerNameSchema = z
   .string()
   .trim()
-  .max(40)
+  .max(LIMITS.maxBuyerNameLength)
   .regex(/^[\p{L}\p{M}\p{N} .'&-]*$/u, "letters, numbers and spaces only");
 
 /** A farm-gate offer from a trader, adatiya, FPO or ginner. */
 export const BuyerOfferSchema = z
   .object({
     name: BuyerNameSchema.default(""),
-    offerPerQtl: z.number().finite().positive().max(1_000_000),
+    offerPerQtl: PricePerQtl,
     /** What the buyer still cuts per quintal (hamali, weighing, bags). */
-    deductionPerQtl: z.number().finite().min(0).max(100_000).default(0),
+    deductionPerQtl: z.number().finite().min(0).max(LIMITS.maxPricePerQtl).default(0),
     /** When the farmer gets paid, as the buyer said. A label only: it does not change the maths. */
     payment: PaymentTermSchema.default("today"),
   })
   .strict()
   .refine((b) => b.deductionPerQtl < b.offerPerQtl, { message: "deductions must be less than the offer", path: ["deductionPerQtl"] });
 export type BuyerOffer = z.infer<typeof BuyerOfferSchema>;
+export type BuyerOfferRaw = z.input<typeof BuyerOfferSchema>;
 
 /** Driver waiting / detention charge per vehicle when a mandi has an overnight queue. */
-export const DEFAULT_WAITING_CHARGE_PER_VEHICLE = 800;
+export const DEFAULT_WAITING_CHARGE_PER_VEHICLE = ENGINE.defaultWaitingChargePerVehicle;
 
 // ---------- Decision request ----------
 
 export const DecisionInputSchema = z
   .object({
     commodity: CommoditySchema,
-    quantityQtl: z.number().finite().positive().max(10_000),
+    quantityQtl: Quintals,
     originId: Slug,
     qualityGrade: QualityGradeSchema,
     /** True unless the grade came from a lab/assaying report. Shown as a flag in the UI. */
     gradeIsEstimated: z.boolean().default(true),
     /** Optional farm-gate offer from an adatiya / local trader, ₹/qtl. */
-    localBuyerOfferPerQtl: z.number().finite().positive().max(1_000_000).optional(),
+    localBuyerOfferPerQtl: PricePerQtl.optional(),
     /** Optional total pooled lot (including this farmer's own quantity) for a shared truck. */
-    sharedTruckPoolQtl: z.number().finite().positive().max(10_000).optional(),
+    sharedTruckPoolQtl: Quintals.optional(),
     costs: CostAssumptionsSchema,
     /** Several farm-gate offers to compare against the mandis. */
-    buyerOffers: z.array(BuyerOfferSchema).max(5).optional(),
+    buyerOffers: z.array(BuyerOfferSchema).max(LIMITS.maxBuyerOffers).optional(),
     /** Pick the cheapest tempo / mini-truck / truck mix for the load instead of always one truck size. */
     fitVehicle: z.boolean().default(false),
     /** Mandis the farmer expects an overnight queue at. */
-    busyMandiIds: z.array(Slug).max(10).optional(),
-    waitingChargePerVehicle: z.number().finite().min(0).max(10_000).optional(),
+    busyMandiIds: z.array(Slug).max(LIMITS.maxBusyMandis).optional(),
+    waitingChargePerVehicle: z.number().finite().min(0).max(LIMITS.maxWaitingChargePerVehicle).optional(),
   })
   .strict()
   .refine((d) => d.sharedTruckPoolQtl === undefined || d.sharedTruckPoolQtl >= d.quantityQtl, {
@@ -164,11 +170,11 @@ export type DecisionInputRaw = z.input<typeof DecisionInputSchema>;
 export const ParsedIntentSchema = z
   .object({
     commodity: CommoditySchema.optional(),
-    quantityQtl: z.number().finite().positive().max(10_000).optional(),
+    quantityQtl: Quintals.optional(),
     originText: z.string().trim().min(1).max(80).optional(),
     qualityGrade: QualityGradeSchema.optional(),
-    localBuyerOfferPerQtl: z.number().finite().positive().max(1_000_000).optional(),
-    sharedTruckPoolQtl: z.number().finite().positive().max(10_000).optional(),
+    localBuyerOfferPerQtl: PricePerQtl.optional(),
+    sharedTruckPoolQtl: Quintals.optional(),
     detectedLanguage: LanguageSchema.optional(),
   })
   .strict();

@@ -6,15 +6,23 @@ export type MarketOption =
   | {
       readonly kind: "local";
       readonly offerPerQtl: number;
-      /** Defaults to LOCAL_OPTION_ID (the single "local offer" field). */
-      readonly id?: string;
-      readonly label?: string;
+      /** Set for an entry in the buyer list; absent for the single spoken "local offer". */
+      readonly buyer?: BuyerRef;
       /** What the buyer still cuts per quintal (hamali, weighing, bags). */
       readonly deductionPerQtl?: number;
       readonly payment?: PaymentTerm;
     };
 
+/** A farm-gate buyer from the farmer's list: its 1-based position and the name typed (may be empty). */
+export interface BuyerRef {
+  readonly number: number;
+  readonly name: string;
+}
+
 export const LOCAL_OPTION_ID = "local-buyer";
+
+/** Stable id of a buyer-list option, e.g. "buyer-2". */
+export const buyerOptionId = (n: number): string => `buyer-${n}`;
 
 export type VehicleType = "tempo" | "miniTruck" | "truck";
 
@@ -83,11 +91,14 @@ export interface OptionResult {
   readonly freight?: FreightBreakdown;
   /** When a buyer said they pay (buyer offers only). A label: it does not change the maths. */
   readonly payment?: PaymentTerm;
+  /** Which buyer from the farmer's list this is (buyer offers only). */
+  readonly buyer?: BuyerRef;
 }
 
 /** An option with a higher headline price than the winner that still pays less. */
 export interface Trap {
   readonly optionId: string;
+  readonly kind: MarketOption["kind"];
   readonly label: string;
   readonly headlinePerQtl: number;
   /** How much higher its headline price is than the winner's. */

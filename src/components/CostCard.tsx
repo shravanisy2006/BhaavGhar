@@ -1,12 +1,13 @@
 "use client";
 
+import { UI } from "@/config";
 import type { FlipPoint, Verdict } from "@/engine/types";
 import { flipProximity } from "@/lib/flipGauge";
 import { formatNumber } from "@/lib/format";
 import { splitCommissionCess } from "@/lib/formState";
-import type { CostAssumptions } from "@/schemas/domain";
-import type { UiText } from "./i18n";
-import { flipSentence, optionName } from "./labels";
+import { DEFAULT_WAITING_CHARGE_PER_VEHICLE, type CostAssumptions } from "@/schemas/domain";
+import { type UiText, optionDisplayName } from "@/i18n";
+import { flipSentence } from "./labels";
 
 interface Range {
   readonly min: number;
@@ -14,16 +15,7 @@ interface Range {
   readonly step: number;
 }
 
-/** Slider ranges: realistic for Maharashtra and inside the engine's validated limits. */
-const RANGES = {
-  vehicleRatePerKm: { min: 10, max: 100, step: 1 },
-  hamaliPerQtl: { min: 0, max: 80, step: 1 },
-  commissionCess: { min: 0, max: 10, step: 0.25 },
-  tripFixedCost: { min: 0, max: 5000, step: 100 },
-  vehicleCapacityQtl: { min: 20, max: 250, step: 5 },
-  transitShrinkagePct: { min: 0, max: 8, step: 0.25 },
-  waitingCharge: { min: 0, max: 3000, step: 100 },
-} as const satisfies Record<string, Range>;
+const RANGES: Readonly<Record<keyof typeof UI.sliders, Range>> = UI.sliders;
 
 interface SliderProps {
   id: string;
@@ -104,7 +96,7 @@ export function CostCard({ t, costs, defaults, verdict, onChange, onReset, mandi
   const runner = verdict?.runnerUp;
   const flipFor = (p: FlipPoint["parameter"], offset = 0) => {
     const f = verdict?.flipPoints.find((x) => x.parameter === p && x.kind === "continuous");
-    return f && runner ? { threshold: f.thresholdValue + offset, sentence: flipSentence(f, optionName(runner, t), t) } : undefined;
+    return f && runner ? { threshold: f.thresholdValue + offset, sentence: flipSentence(f, optionDisplayName(runner, t), t) } : undefined;
   };
   const commissionCess = costs.commissionPct + costs.mandiCessPct;
   const pct = (v: number) => `${formatNumber(v, 2)}%`;
@@ -155,7 +147,7 @@ export function CostCard({ t, costs, defaults, verdict, onChange, onReset, mandi
           valueText={pct(commissionCess)}
           note={t.cessIncluded(pct(costs.mandiCessPct))}
           value={commissionCess}
-          range={RANGES.commissionCess}
+          range={RANGES.commissionCessPct}
           changed={commissionCess !== defaults.commissionPct + defaults.mandiCessPct}
           onChange={(v) => onChange(splitCommissionCess(v, defaults.mandiCessPct))}
           flip={flipFor("commissionPct", costs.mandiCessPct)}
@@ -237,8 +229,8 @@ export function CostCard({ t, costs, defaults, verdict, onChange, onReset, mandi
               label={t.waitingCharge}
               valueText={`₹${formatNumber(waitingCharge)}`}
               value={waitingCharge}
-              range={RANGES.waitingCharge}
-              changed={waitingCharge !== 800}
+              range={RANGES.waitingChargePerVehicle}
+              changed={waitingCharge !== DEFAULT_WAITING_CHARGE_PER_VEHICLE}
               onChange={onWaitingChange}
               flipNearLabel={t.flipNear}
             />

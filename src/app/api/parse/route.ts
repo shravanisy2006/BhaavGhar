@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { API } from "@/config";
 import { parseIntent } from "@/ai/intentParser";
 import { MAX_USER_TEXT_LENGTH } from "@/ai/sanitize";
 import { getGenerator } from "@/lib/ai";
@@ -9,7 +10,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const BodySchema = z.object({ text: z.string().min(1).max(MAX_USER_TEXT_LENGTH * 2) }).strict();
-const limiter = new RateLimiter(20, 60_000);
+const limiter = new RateLimiter(API.rateLimits.parse, API.rateLimitWindowMs);
 
 /** POST { text } → structured fields for the farmer to confirm. Never computes prices. */
 export async function POST(request: Request) {

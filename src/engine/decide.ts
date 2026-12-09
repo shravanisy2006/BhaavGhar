@@ -1,3 +1,4 @@
+import { ENGINE } from "@/config";
 import {
   DecisionInputSchema,
   MarketQuoteSchema,
@@ -15,8 +16,7 @@ export class NoMarketOptionsError extends Error {
   }
 }
 
-/** Take-home values closer than this (₹) are treated as a tie. */
-const TIE_TOLERANCE = 1e-6;
+const TIE_TOLERANCE = ENGINE.tieToleranceRupees;
 
 interface Evaluated {
   readonly option: MarketOption;
@@ -75,8 +75,7 @@ export function decide(
   (input.buyerOffers ?? []).forEach((b, i) => {
     options.push({
       kind: "local",
-      id: `buyer-${i + 1}`,
-      label: b.name || `Buyer ${i + 1}`,
+      buyer: { number: i + 1, name: b.name },
       offerPerQtl: b.offerPerQtl,
       deductionPerQtl: b.deductionPerQtl,
       payment: b.payment,
@@ -98,6 +97,7 @@ export function decide(
     .filter((r) => r.headlinePerQtl > winner.headlinePerQtl)
     .map((r) => ({
       optionId: r.optionId,
+      kind: r.kind,
       label: r.label,
       headlinePerQtl: r.headlinePerQtl,
       headlineAdvantagePerQtl: r.headlinePerQtl - winner.headlinePerQtl,

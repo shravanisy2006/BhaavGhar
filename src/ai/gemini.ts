@@ -1,4 +1,5 @@
 import "server-only";
+import { GEMINI, TIMEOUTS } from "@/config";
 import { GoogleGenAI } from "@google/genai";
 import type { JsonGenerator } from "./llm";
 
@@ -9,7 +10,7 @@ export interface GeminiOptions {
 }
 
 /** Gemini-backed JsonGenerator. Structured JSON output only; no tools, no browsing. */
-export function createGeminiGenerator({ apiKey, model, timeoutMs = 8_000 }: GeminiOptions): JsonGenerator {
+export function createGeminiGenerator({ apiKey, model, timeoutMs = TIMEOUTS.geminiMs }: GeminiOptions): JsonGenerator {
   const client = new GoogleGenAI({ apiKey });
   return {
     async generateJson({ system, user, jsonSchema, temperature }) {
@@ -19,7 +20,7 @@ export function createGeminiGenerator({ apiKey, model, timeoutMs = 8_000 }: Gemi
         config: {
           systemInstruction: system,
           temperature,
-          maxOutputTokens: 1024,
+          maxOutputTokens: GEMINI.maxOutputTokens,
           responseMimeType: "application/json",
           responseJsonSchema: jsonSchema,
           abortSignal: AbortSignal.timeout(timeoutMs),

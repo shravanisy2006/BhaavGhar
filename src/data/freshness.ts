@@ -1,15 +1,11 @@
+import { FRESHNESS } from "@/config";
 import type { Freshness } from "@/schemas/domain";
 
 /** Market dates are calendar days in India Standard Time. */
 const IST_OFFSET_MINUTES = 5 * 60 + 30;
 const MS_PER_DAY = 86_400_000;
 
-export const FRESHNESS_RULES = {
-  /** Up to this many days old is FRESH (today's or yesterday's arrivals). */
-  freshMaxDays: 1,
-  /** Up to this many days old is AGING; anything older is STALE. */
-  agingMaxDays: 2,
-} as const;
+export const FRESHNESS_RULES = FRESHNESS;
 
 /** Today's date in IST as YYYY-MM-DD. */
 export function istDateString(now: Date): string {
@@ -39,4 +35,12 @@ export function classifyFreshness(asOfDate: string, now: Date): FreshnessInfo {
         ? "AGING"
         : "STALE";
   return { level, ageDays };
+}
+
+/** Freshness of every quote, keyed by mandi id. */
+export function freshnessByMandi(
+  quotes: readonly { readonly mandiId: string; readonly asOfDate: string }[],
+  now: Date,
+): Record<string, FreshnessInfo> {
+  return Object.fromEntries(quotes.map((q) => [q.mandiId, classifyFreshness(q.asOfDate, now)]));
 }

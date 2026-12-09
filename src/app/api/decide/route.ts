@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { API } from "@/config";
 import { explainVerdict } from "@/ai/explainer";
 import { getOrigin } from "@/data/origins";
-import { classifyFreshness } from "@/data/freshness";
+import { freshnessByMandi } from "@/data/freshness";
 import { getMarketQuotes } from "@/data/marketData";
 import { decide, NoMarketOptionsError } from "@/engine";
 import { getGenerator } from "@/lib/ai";
@@ -21,7 +22,7 @@ const BodySchema = z
   })
   .strict();
 
-const limiter = new RateLimiter(30, 60_000);
+const limiter = new RateLimiter(API.rateLimits.decide, API.rateLimitWindowMs);
 
 /**
  * POST { input, language } → verdict + explanation.
@@ -53,9 +54,7 @@ export async function POST(request: Request) {
       market: {
         origin: market.origin,
         fallbackReason: market.fallbackReason,
-        freshness: Object.fromEntries(
-          market.quotes.map((q) => [q.mandiId, classifyFreshness(q.asOfDate, now)] as const),
-        ),
+        freshness: freshnessByMandi(market.quotes, now),
       },
     });
   } catch (error) {

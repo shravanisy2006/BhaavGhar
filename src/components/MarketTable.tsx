@@ -1,8 +1,8 @@
 import type { FreshnessInfo } from "@/data/freshness";
 import type { Verdict } from "@/engine/types";
 import { formatRupees } from "@/lib/format";
-import type { UiText } from "./i18n";
-import { optionName, vehiclePlanText } from "./labels";
+import { type UiText, optionDisplayName } from "@/i18n";
+import { vehiclePlanText } from "./labels";
 
 interface Props {
   t: UiText;
@@ -44,7 +44,7 @@ export function MarketTable({ t, verdict, distances, freshness, showVerdict = fa
               <th scope="row" className="py-2.5 pr-2 pl-2 font-semibold">
                 <span className="block">
                   {isWinner ? "✅ " : trap ? "⚠️ " : ""}
-                  {optionName(o, t)}
+                  {optionDisplayName(o, t)}
                 </span>
                 <span className="block text-xs font-normal text-sage">
                   {distances[o.optionId] !== undefined ? `${distances[o.optionId]} ${t.km}` : ""}

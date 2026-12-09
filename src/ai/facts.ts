@@ -1,20 +1,10 @@
 import { classifyFreshness } from "@/data/freshness";
-import { LOCAL_OPTION_ID, type FlipPoint, type Verdict } from "@/engine/types";
+import type { FlipPoint, Verdict } from "@/engine/types";
+import { COMMODITY_NAMES, optionDisplayName, UI_TEXT } from "@/i18n";
+import { comparedQuotes, headlineTrap, referenceQuote } from "@/lib/verdictData";
 import { formatDate, formatNumber, formatRupees } from "@/lib/format";
-import type { Commodity, Language } from "@/schemas/domain";
+import type { Language } from "@/schemas/domain";
 import { collectAllowedNumbers } from "./numberGuard";
-
-export const COMMODITY_NAMES: Readonly<Record<Language, Readonly<Record<Commodity, string>>>> = {
-  en: { soybean: "soybean", tur: "tur (pigeon pea)", cotton: "cotton", onion: "onion", chana: "chana (gram)" },
-  hi: { soybean: "सोयाबीन", tur: "अरहर (तूर)", cotton: "कपास", onion: "प्याज", chana: "चना" },
-  mr: { soybean: "सोयाबीन", tur: "तूर", cotton: "कापूस", onion: "कांदा", chana: "हरभरा" },
-};
-
-export const LOCAL_BUYER_NAMES: Readonly<Record<Language, string>> = {
-  en: "the local buyer",
-  hi: "स्थानीय व्यापारी",
-  mr: "स्थानिक व्यापारी",
-};
 
 /**
  * Everything an explanation may say, already computed by the engine and
@@ -29,6 +19,7 @@ export interface VerdictFacts {
   readonly runnerUp?: { readonly name: string; readonly netPerQtl: string; readonly marginTotal: string };
   readonly trap?: { readonly name: string; readonly headlineAdvantagePerQtl: string; readonly shortfallTotal: string };
   readonly localOffer?: {
+    readonly buyerName: string;
     readonly offerPerQtl: string;
     readonly isBetter: boolean;
     readonly breakEvenPerQtl: string;
@@ -59,16 +50,16 @@ const findFlip = (flips: readonly FlipPoint[], p: FlipPoint["parameter"], side?:
   flips.find((f) => f.parameter === p && (side === undefined || f.runnerUpWinsWhen === side));
 
 export function buildVerdictFacts(verdict: Verdict, language: Language, now: Date): FactsBundle {
-  // The unnamed single "local offer" gets a localized name; buyers the farmer named keep their own (validated) names.
-  const name = (r: { optionId: string; label: string; kind: string }) =>
-    r.kind === "local" && r.optionId === LOCAL_OPTION_ID ? LOCAL_BUYER_NAMES[language] : r.label;
+  // Same names as on screen; buyer names were validated by the schema.
+  const name = (r: Parameters<typeof optionDisplayName>[0]) => optionDisplayName(r, UI_TEXT[language]);
   const { winner, runnerUp, localOfferCheck } = verdict;
-  const trap = verdict.traps[0];
+  const trap = headlineTrap(verdict);
+  const buyerName = (id: string) => {
+    const option = verdict.ranked.find((r) => r.optionId === id);
+    return option ? name(option) : UI_TEXT[language].localBuyer;
+  };
 
-  // The oldest reference date among the quotes the verdict compares.
-  const quotes = [winner, runnerUp].flatMap((r) => (r?.quote ? [r.quote] : []));
-  const allQuotes = quotes.length ? quotes : verdict.ranked.flatMap((r) => (r.quote ? [r.quote] : []));
-  const oldest = allQuotes.map((q) => q.asOfDate).sort()[0];
+  const oldest = referenceQuote(verdict)?.asOfDate;
   const freshness = oldest ? classifyFreshness(oldest, now) : undefined;
 
   const freight = findFlip(verdict.flipPoints, "vehicleRatePerKm");
@@ -94,13 +85,14 @@ export function buildVerdictFacts(verdict: Verdict, language: Language, now: Dat
         : undefined,
     trap: trap
       ? {
-          name: trap.label,
+          name: name(trap),
           headlineAdvantagePerQtl: formatRupees(trap.headlineAdvantagePerQtl),
           shortfallTotal: formatRupees(trap.netShortfallTotal),
         }
       : undefined,
     localOffer: localOfferCheck
       ? {
+          buyerName: buyerName(localOfferCheck.buyerId),
           offerPerQtl: formatRupees(localOfferCheck.offerPerQtl),
           isBetter: localOfferCheck.isOfferBetter,
           breakEvenPerQtl: formatRupees(localOfferCheck.breakEvenOfferPerQtl),
@@ -124,7 +116,7 @@ export function buildVerdictFacts(verdict: Verdict, language: Language, now: Dat
       asOfDate: oldest ? formatDate(oldest, language) : "",
       ageDays: freshness?.ageDays ?? 0,
       isStale: freshness?.level === "STALE",
-      isIllustrative: allQuotes.some((q) => q.sourceKind === "snapshot"),
+      isIllustrative: comparedQuotes(verdict).some((q) => q.sourceKind === "snapshot"),
     },
   };
 

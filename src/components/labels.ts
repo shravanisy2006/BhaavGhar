@@ -1,17 +1,6 @@
-import { LOCAL_OPTION_ID, type FlipPoint, type OptionResult, type VehicleLine } from "@/engine/types";
+import type { FlipPoint, VehicleLine } from "@/engine/types";
 import { formatNumber, formatRupees } from "@/lib/format";
-import type { UiText } from "./i18n";
-
-/**
- * Display name for an option: mandis by name, the single "local offer" and
- * unnamed buyers in the active language, named buyers as the farmer typed them.
- */
-export function optionName(o: Pick<OptionResult, "kind" | "label" | "optionId">, t: UiText): string {
-  if (o.kind !== "local") return o.label;
-  if (o.optionId === LOCAL_OPTION_ID) return t.localBuyer;
-  const unnamed = /^Buyer (\d+)$/.exec(o.label);
-  return unnamed ? t.buyerN(Number(unnamed[1])) : o.label;
-}
+import type { UiText } from "@/i18n";
 
 /** "1 truck + 1 tempo" in the active language. */
 export function vehiclePlanText(plan: readonly VehicleLine[], t: UiText): string {

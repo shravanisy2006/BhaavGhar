@@ -1,15 +1,16 @@
 "use client";
 
+import { comparedMandis, referenceQuote } from "@/lib/verdictData";
 import { useState } from "react";
 import type { ExplanationResult } from "@/ai/explainer";
 import type { Explanation } from "@/ai/templates";
 import type { FreshnessInfo } from "@/data/freshness";
 import type { Verdict } from "@/engine/types";
+import { FRESHNESS_BADGE } from "./freshnessBadge";
 import { formatDate, formatRupees } from "@/lib/format";
 import { buildShareText, whatsappShareUrl } from "@/lib/shareText";
 import type { Language } from "@/schemas/domain";
-import type { UiText } from "./i18n";
-import { optionName } from "./labels";
+import { type UiText, optionDisplayName } from "@/i18n";
 
 export type AiState =
   | { status: "idle" }
@@ -30,12 +31,6 @@ interface Props {
   onRewrite: () => void;
 }
 
-const FRESH_STYLE = {
-  FRESH: "border-forest/30 bg-forest-soft text-forest",
-  AGING: "border-terracotta/40 bg-terracotta-soft text-terracotta-ink",
-  STALE: "border-terracotta bg-terracotta-soft text-terracotta-ink",
-} as const;
-
 /**
  * Reference market data (what the mandis reported) kept visibly apart from the
  * estimated net (what BhaavGhar calculated), followed by the shareable message.
@@ -46,9 +41,8 @@ export function SummaryCard({ t, language, verdict, template, shareTitle, freshn
   const text = buildShareText(message, { title: shareTitle });
 
   // The reference prices behind the comparison: the winner, the runner-up and any trap.
-  const ids = new Set([verdict.winner.optionId, verdict.runnerUp?.optionId, verdict.traps[0]?.optionId]);
-  const compared = verdict.ranked.filter((r) => ids.has(r.optionId) && r.quote);
-  const oldest = [...compared].sort((a, b) => (a.quote?.asOfDate ?? "").localeCompare(b.quote?.asOfDate ?? ""))[0]?.quote;
+  const compared = comparedMandis(verdict);
+  const oldest = referenceQuote(verdict);
   const fresh = oldest ? freshness[oldest.mandiId] : undefined;
 
   const aiNote =
@@ -80,7 +74,7 @@ export function SummaryCard({ t, language, verdict, template, shareTitle, freshn
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-bold tracking-wide text-sage uppercase">📊 {t.referenceData}</p>
           {oldest && fresh ? (
-            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${FRESH_STYLE[fresh.level]}`}>
+            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${FRESHNESS_BADGE[fresh.level]}`}>
               {fresh.level === "STALE" ? "⚠️ " : ""}
               {t.freshness[fresh.level]} · {t.asOf} {formatDate(oldest.asOfDate, language)} ({t.daysOld(fresh.ageDays)})
             </span>
@@ -89,7 +83,7 @@ export function SummaryCard({ t, language, verdict, template, shareTitle, freshn
         <ul className="mt-2 flex flex-col gap-1 text-sm tabular-nums">
           {compared.map((r) => (
             <li key={r.optionId} className="flex justify-between gap-2">
-              <span>{optionName(r, t)}</span>
+              <span>{optionDisplayName(r, t)}</span>
               <span>
                 {formatRupees(r.quote?.minPrice ?? 0)}–{formatRupees(r.quote?.maxPrice ?? 0)} · <strong>{formatRupees(r.headlinePerQtl)}</strong>
                 {t.perQtl}

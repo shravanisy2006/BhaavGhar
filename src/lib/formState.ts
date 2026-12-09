@@ -1,7 +1,10 @@
+import { COST_LIMITS, LIMITS, UI } from "@/config";
 import type { IntentResult } from "@/ai/intentParser";
 import { getOrigin } from "@/data/origins";
 import {
+  BuyerOfferSchema,
   DEFAULT_WAITING_CHARGE_PER_VEHICLE,
+  type BuyerOfferRaw,
   type Commodity,
   type CostAssumptions,
   type DecisionInputRaw,
@@ -18,7 +21,7 @@ export interface BuyerDraft {
   readonly payment: PaymentTerm;
 }
 
-export const MAX_BUYERS = 3;
+export const MAX_BUYERS = LIMITS.maxBuyerOffers;
 export const EMPTY_BUYER: BuyerDraft = { name: "", offer: "", cuts: "", payment: "today" };
 
 /**
@@ -48,13 +51,34 @@ export function formFromScenario(s: Scenario): FormState {
     grade: s.grade,
     buyers: s.localOfferPerQtl ? [{ ...EMPTY_BUYER, offer: String(s.localOfferPerQtl) }] : [],
     poolOn: s.sharedTruckPoolQtl !== undefined,
-    pool: String(s.sharedTruckPoolQtl ?? 100),
+    pool: String(s.sharedTruckPoolQtl ?? UI.defaultPoolQtl),
     busyMandiIds: [],
     waitingCharge: DEFAULT_WAITING_CHARGE_PER_VEHICLE,
   };
 }
 
-const toNumber = (s: string) => (s.trim() === "" ? Number.NaN : Number(s.replace(/,/g, "")));
+/** A typed number, allowing "4,200". Empty text is NaN, so the schema rejects it rather than reading 0. */
+export const toNumber = (s: string) => (s.trim() === "" ? Number.NaN : Number(s.replace(/,/g, "")));
+
+/** A buyer row as the API expects it. Empty cuts mean the buyer cuts nothing. */
+export function buyerDraftToOffer(b: BuyerDraft): BuyerOfferRaw {
+  return {
+    name: b.name,
+    offerPerQtl: toNumber(b.offer),
+    deductionPerQtl: b.cuts.trim() === "" ? 0 : toNumber(b.cuts),
+    payment: b.payment,
+  };
+}
+
+/** A row with no price yet is not sent; it only counts as an error once a name or cuts are typed. */
+export const hasOffer = (b: BuyerDraft) => b.offer.trim() !== "";
+
+/** Which fields of a buyer row the schema rejects, checked with the same schema the API uses. */
+export function buyerRowErrors(b: BuyerDraft): Set<string> {
+  if (!hasOffer(b)) return new Set(b.name.trim() || b.cuts.trim() ? ["offerPerQtl"] : []);
+  const r = BuyerOfferSchema.safeParse(buyerDraftToOffer(b));
+  return new Set(r.success ? [] : r.error.issues.map((i) => String(i.path[0])));
+}
 
 /**
  * Merge what the farmer said into the form. Only fields the sentence actually
@@ -86,14 +110,7 @@ export function missingFields(form: FormState): RequiredField[] {
 
 export function toDecisionInput(form: FormState, costs: CostAssumptions): DecisionInputRaw {
   // Rows the farmer opened but left without a price are ignored, not errors.
-  const buyers = form.buyers
-    .filter((b) => b.offer.trim() !== "")
-    .map((b) => ({
-      name: b.name,
-      offerPerQtl: toNumber(b.offer),
-      deductionPerQtl: b.cuts.trim() === "" ? 0 : toNumber(b.cuts),
-      payment: b.payment,
-    }));
+  const buyers = form.buyers.filter(hasOffer).map(buyerDraftToOffer);
   return {
     commodity: form.commodity,
     quantityQtl: toNumber(form.quantity),
@@ -116,6 +133,6 @@ export function toDecisionInput(form: FormState, costs: CostAssumptions): Decisi
  */
 export function splitCommissionCess(totalPct: number, cessPct: number): Pick<CostAssumptions, "commissionPct" | "mandiCessPct"> {
   const total = Math.max(0, totalPct);
-  const cess = Math.min(cessPct, total, 10);
-  return { commissionPct: Math.min(15, Math.round((total - cess) * 100) / 100), mandiCessPct: cess };
+  const cess = Math.min(cessPct, total, COST_LIMITS.mandiCessPct[1]);
+  return { commissionPct: Math.min(COST_LIMITS.commissionPct[1], Math.round((total - cess) * 100) / 100), mandiCessPct: cess };
 }

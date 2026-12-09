@@ -1,3 +1,5 @@
+import { API } from "@/config";
+
 /**
  * Small fixed-window rate limiter, kept in memory per server instance.
  * Enough to stop a single client from hammering the Gemini-backed routes
@@ -9,7 +11,7 @@ export class RateLimiter {
   constructor(
     private readonly limit: number,
     private readonly windowMs: number,
-    private readonly maxKeys = 10_000,
+    private readonly maxKeys: number = API.rateLimitMaxClients,
   ) {}
 
   /** Returns true if this request is allowed. */

@@ -1,7 +1,8 @@
 import type { Verdict } from "@/engine/types";
+import { headlineTrap } from "@/lib/verdictData";
 import { formatRupees } from "@/lib/format";
-import type { UiText } from "./i18n";
-import { formatFlipValue, optionName } from "./labels";
+import { type UiText, optionDisplayName } from "@/i18n";
+import { formatFlipValue } from "./labels";
 
 export const DEMO_STEPS = ["type", "fill", "result", "slider", "flip", "message", "done"] as const;
 export type DemoStep = (typeof DEMO_STEPS)[number];
@@ -21,17 +22,17 @@ interface Props {
 export function DemoBar({ t, step, verdict, onStop, onTry }: Props) {
   // After the slider crosses, the old winner is the runner-up: its "wins if above" point is the crossing.
   const crossing = verdict?.flipPoints.find((f) => f.parameter === "vehicleRatePerKm");
-  const trap = verdict?.traps.find((tr) => tr.optionId.endsWith("-apmc"));
+  const trap = verdict ? headlineTrap(verdict) : undefined;
   const caption: Record<DemoStep, string> = {
     type: t.capType,
     fill: t.capFill,
     result: verdict
-      ? `${t.capResult(optionName(verdict.winner, t), formatRupees(verdict.winner.netPerQtl))}${
-          trap ? ` ${t.trapGain(trap.label, formatRupees(trap.headlineAdvantagePerQtl), formatRupees(trap.netShortfallTotal))}` : ""
+      ? `${t.capResult(optionDisplayName(verdict.winner, t), formatRupees(verdict.winner.netPerQtl))}${
+          trap ? ` ${t.trapGain(optionDisplayName(trap, t), formatRupees(trap.headlineAdvantagePerQtl), formatRupees(trap.netShortfallTotal))}` : ""
         }`
       : t.capFill,
     slider: t.capSlider,
-    flip: crossing && verdict ? t.capFlip(optionName(verdict.winner, t), formatFlipValue(crossing, t)) : t.capSlider,
+    flip: crossing && verdict ? t.capFlip(optionDisplayName(verdict.winner, t), formatFlipValue(crossing, t)) : t.capSlider,
     message: t.capMessage,
     done: t.capDone,
   };

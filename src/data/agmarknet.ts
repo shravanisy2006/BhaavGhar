@@ -1,4 +1,5 @@
 import "server-only";
+import { LIVE_MARKET_PAGE_SIZE, TIMEOUTS } from "@/config";
 import { z } from "zod";
 import { MarketQuoteSchema, type Commodity, type MarketQuote } from "@/schemas/domain";
 import { findMandiByAgmarknetName } from "./mandis";
@@ -100,12 +101,12 @@ export interface LiveFetchOptions {
 /** Fetch today's Maharashtra quotes for one commodity. Throws LiveDataError on any failure. */
 export async function fetchAgmarknetQuotes(
   commodity: Commodity,
-  { apiKey, fetchImpl = fetch, timeoutMs = 4_000 }: LiveFetchOptions,
+  { apiKey, fetchImpl = fetch, timeoutMs = TIMEOUTS.liveMarketMs }: LiveFetchOptions,
 ): Promise<MarketQuote[]> {
   const url = new URL(`${BASE_URL}${AGMARKNET_RESOURCE_ID}`);
   url.searchParams.set("api-key", apiKey);
   url.searchParams.set("format", "json");
-  url.searchParams.set("limit", "1000");
+  url.searchParams.set("limit", String(LIVE_MARKET_PAGE_SIZE));
   url.searchParams.set("filters[state.keyword]", "Maharashtra");
   url.searchParams.set("filters[commodity]", AGMARKNET_COMMODITY_NAMES[commodity]);
 

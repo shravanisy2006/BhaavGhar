@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { LIMITS } from "@/config";
 import type { z } from "zod";
 
-export const MAX_BODY_BYTES = 8 * 1024;
+export const MAX_BODY_BYTES = LIMITS.maxBodyBytes;
 
 export type ApiErrorCode =
   | "BODY_TOO_LARGE"

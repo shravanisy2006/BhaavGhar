@@ -1,14 +1,9 @@
 import type { FreshnessInfo } from "@/data/freshness";
+import { FRESHNESS_BADGE } from "./freshnessBadge";
 import { formatDate } from "@/lib/format";
 import { SCENARIOS, type Scenario } from "@/lib/scenarios";
 import { LANGUAGES, type Language } from "@/schemas/domain";
-import { LANGUAGE_LABELS, LANGUAGE_SHORT, type UiText } from "./i18n";
-
-const FRESH_STYLE = {
-  FRESH: "border-forest/30 bg-forest-soft text-forest",
-  AGING: "border-terracotta/40 bg-terracotta-soft text-terracotta-ink",
-  STALE: "border-terracotta bg-terracotta-soft text-terracotta-ink",
-} as const;
+import { LANGUAGE_LABELS, LANGUAGE_SHORT, type UiText } from "@/i18n";
 
 export function BrandMark({ className = "size-10" }: { className?: string }) {
   return (
@@ -96,7 +91,7 @@ export function TopBar({ t, language, onLanguage, onHome, provenance }: Props) {
       </button>
       <div className="flex flex-wrap items-center gap-2">
         {provenance ? (
-          <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${fresh ? FRESH_STYLE[fresh.level] : "border-line bg-card text-sage"}`}>
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${fresh ? FRESHNESS_BADGE[fresh.level] : "border-line bg-card text-sage"}`}>
             <span className={`size-2 rounded-full ${fresh?.level === "FRESH" ? "bg-forest" : "bg-terracotta"}`} />
             {provenance.origin === "snapshot" ? t.sourceDemo.split("(")[0]?.trim() : t.sourceLive}
             {provenance.asOfDate ? ` · ${formatDate(provenance.asOfDate, language)}` : ""}

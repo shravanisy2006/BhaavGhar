@@ -1,6 +1,6 @@
 // Client-safe AI-layer exports (no SDK, no secrets). The Gemini client lives in ./gemini (server-only).
 export { explainVerdict, type ExplanationResult } from "./explainer";
-export { buildVerdictFacts, COMMODITY_NAMES, type VerdictFacts } from "./facts";
+export { buildVerdictFacts, type VerdictFacts } from "./facts";
 export { parseIntent, type IntentResult } from "./intentParser";
 export type { AiMethod, JsonGenerator } from "./llm";
 export { collectAllowedNumbers, extractNumbers, ungroundedNumbers } from "./numberGuard";

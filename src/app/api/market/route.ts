@@ -1,4 +1,5 @@
-import { classifyFreshness } from "@/data/freshness";
+import { API } from "@/config";
+import { freshnessByMandi } from "@/data/freshness";
 import { getMarketQuotes } from "@/data/marketData";
 import { getServerEnv } from "@/lib/env";
 import { apiError, apiOk } from "@/lib/http";
@@ -8,7 +9,7 @@ import { CommoditySchema } from "@/schemas/domain";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const limiter = new RateLimiter(60, 60_000);
+const limiter = new RateLimiter(API.rateLimits.market, API.rateLimitWindowMs);
 
 /** GET /api/market?commodity=soybean → reference quotes with provenance and freshness. */
 export async function GET(request: Request) {
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     const now = new Date();
     return apiOk({
       ...market,
-      freshness: Object.fromEntries(market.quotes.map((q) => [q.mandiId, classifyFreshness(q.asOfDate, now)] as const)),
+      freshness: freshnessByMandi(market.quotes, now),
     });
   } catch {
     return apiError("INTERNAL_ERROR");

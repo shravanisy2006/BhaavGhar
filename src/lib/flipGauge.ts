@@ -1,3 +1,4 @@
+import { UI } from "@/config";
 import type { FlipParameter, FlipPoint, Verdict } from "@/engine/types";
 
 /** Order in which flip points are worth showing in the hero callout. */
@@ -37,7 +38,7 @@ export interface FlipProximity {
 export function flipProximity(
   flip: Pick<FlipPoint, "currentValue" | "thresholdValue">,
   range: { readonly min: number; readonly max: number },
-  nearFraction = 0.08,
+  nearFraction: number = UI.flipNearFraction,
 ): FlipProximity | undefined {
   const span = range.max - range.min;
   if (span <= 0 || flip.thresholdValue < range.min || flip.thresholdValue > range.max) return undefined;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ExplanationResult } from "@/ai/explainer";
 import { buildVerdictFacts, COMMODITY_NAMES } from "@/ai/facts";
 import type { IntentResult } from "@/ai/intentParser";
@@ -11,18 +11,20 @@ import type { MarketDataResult } from "@/data/marketData";
 import { getOrigin } from "@/data/origins";
 import { decide } from "@/engine/decide";
 import { formatRupees } from "@/lib/format";
-import { applyIntent, formFromScenario, missingFields, toDecisionInput, type FormState } from "@/lib/formState";
+import { applyIntent, formFromScenario, toDecisionInput, type FormState } from "@/lib/formState";
 import { DEFAULT_SCENARIO, SCENARIOS, type Scenario } from "@/lib/scenarios";
 import { DecisionInputSchema, type Commodity, type CostAssumptions, type Language } from "@/schemas/domain";
-import { CompareCard } from "./CompareCard";
+import { CostBreakdown } from "./CostBreakdown";
 import { CostCard } from "./CostCard";
 import { HarvestBackdrop } from "./HarvestBackdrop";
 import { UI_TEXT } from "./i18n";
 import { InputCard } from "./InputCard";
 import { optionName } from "./labels";
+import { MarketTable } from "./MarketTable";
 import { SummaryCard, type AiState } from "./SummaryCard";
-import { TopBar } from "./TopBar";
+import { ScenarioPills, StepNav, TopBar } from "./TopBar";
 import { VerdictHero } from "./VerdictHero";
+import { WelcomeScreen } from "./WelcomeScreen";
 
 interface Props {
   initialMarket: MarketDataResult;
@@ -30,28 +32,64 @@ interface Props {
   aiAvailable: boolean;
 }
 
-function Notice({ children, tone = "plain" }: { children: string; tone?: "plain" | "warn" }) {
+const STEPS = ["welcome", "details", "result", "costs"] as const;
+type Step = (typeof STEPS)[number];
+const isStep = (s: string): s is Step => (STEPS as readonly string[]).includes(s);
+
+function Panel({ title, hint, children, className = "" }: { title?: string; hint?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-3xl border border-line bg-card p-5 shadow-sm ${tone === "warn" ? "text-terracotta-ink" : ""}`}>
-      <p>{children}</p>
+    <section className={`rounded-3xl border border-line bg-card p-5 shadow-sm ${className}`}>
+      {title ? <h2 className={`font-display text-xl font-bold ${hint ? "" : "mb-3"}`}>{title}</h2> : null}
+      {hint ? <p className="mt-1 mb-3 text-sm text-sage">{hint}</p> : null}
+      {children}
     </section>
   );
 }
 
+/** Bottom action bar. Sticky (follows the scroll) unless it would cover content the farmer needs. */
+function ActionBar({ children, sticky = true }: { children: ReactNode; sticky?: boolean }) {
+  return (
+    <div className={`${sticky ? "sticky bottom-3 z-10" : ""} mt-2 flex gap-2 rounded-2xl border border-line bg-card/95 p-2 shadow-[0_10px_30px_-12px_rgba(26,34,24,0.45)] backdrop-blur`}>
+      {children}
+    </div>
+  );
+}
+
+const PRIMARY = "min-h-13 flex-1 rounded-xl bg-forest px-5 text-lg font-bold text-cream transition-opacity disabled:opacity-40";
+const SECONDARY = "min-h-13 rounded-xl border border-line px-4 font-semibold hover:border-sage";
+
 export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
   const now = useMemo(() => new Date(nowIso), [nowIso]);
+  const [step, setStep] = useState<Step>("welcome");
   const [language, setLanguage] = useState<Language>("en");
   const [form, setForm] = useState<FormState>(() => formFromScenario(DEFAULT_SCENARIO));
-  const [scenarioId, setScenarioId] = useState<Scenario["id"] | undefined>(DEFAULT_SCENARIO.id);
+  const [scenarioId, setScenarioId] = useState<Scenario["id"] | undefined>(undefined);
   const [costs, setCosts] = useState<CostAssumptions>(() => defaultCosts(DEFAULT_SCENARIO.commodity));
   const [markets, setMarkets] = useState<Partial<Record<Commodity, MarketDataResult>>>({ [initialMarket.commodity]: initialMarket });
   const [marketError, setMarketError] = useState<Partial<Record<Commodity, boolean>>>({});
   const [ai, setAi] = useState<{ key: string; state: AiState }>({ key: "", state: { status: "idle" } });
-  const [heroVisible, setHeroVisible] = useState(true);
 
   const t = UI_TEXT[language];
   const market = markets[form.commodity];
   const origin = getOrigin(form.originId);
+
+  // Steps live in the URL hash, so the phone's back button moves back a step.
+  useEffect(() => {
+    const read = () => {
+      const h = window.location.hash.slice(1);
+      setStep(isStep(h) ? h : "welcome");
+      window.scrollTo({ top: 0 });
+    };
+    const id = window.setTimeout(read, 0);
+    window.addEventListener("hashchange", read);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener("hashchange", read);
+    };
+  }, []);
+  const go = useCallback((s: Step) => {
+    window.location.hash = s === "welcome" ? "" : s;
+  }, []);
 
   // Fetch reference prices the first time each crop is selected.
   useEffect(() => {
@@ -77,11 +115,15 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
     setScenarioId(undefined);
   }, []);
 
-  const applyScenario = useCallback((s: Scenario) => {
-    setForm(formFromScenario(s));
-    setCosts(defaultCosts(s.commodity));
-    setScenarioId(s.id);
-  }, []);
+  const applyScenario = useCallback(
+    (s: Scenario) => {
+      setForm(formFromScenario(s));
+      setCosts(defaultCosts(s.commodity));
+      setScenarioId(s.id);
+      go("details");
+    },
+    [go],
+  );
 
   // A spoken or typed sentence updates the real form fields straight away.
   const applyParsed = useCallback(
@@ -91,9 +133,6 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
       setForm(next);
       setScenarioId(undefined);
       if (r.intent.detectedLanguage) setLanguage(r.intent.detectedLanguage);
-      if (missingFields(next).length === 0) {
-        window.setTimeout(() => document.getElementById("verdict")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
-      }
     },
     [form],
   );
@@ -113,16 +152,6 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
     // inputKey captures every input that affects the verdict.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inputKey, market, origin]);
-
-  // The floating verdict bar (phones) appears only once the verdict card has scrolled away.
-  const winnerId = verdict?.winner.optionId;
-  useEffect(() => {
-    const hero = document.getElementById("verdict");
-    if (!hero || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setHeroVisible(entry?.isIntersecting ?? false), { threshold: 0.15 });
-    observer.observe(hero);
-    return () => observer.disconnect();
-  }, [winnerId]);
 
   const freshness = useMemo(
     () => Object.fromEntries((market?.quotes ?? []).map((q) => [q.mandiId, classifyFreshness(q.asOfDate, now)] as const)),
@@ -154,96 +183,139 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
     }
   }
 
-  // Top-bar pill: the oldest reference date among the options being compared.
+  // Data pill: the oldest reference date among the options being compared.
   const compared = verdict ? [verdict.winner, verdict.runnerUp].flatMap((r) => (r?.quote ? [r.quote] : [])) : [];
   const oldest = [...compared].sort((a, b) => a.asOfDate.localeCompare(b.asOfDate))[0];
   const distances: Readonly<Record<string, number>> = origin?.distancesKm ?? {};
-  const sceneIndex = scenarioId ? SCENARIOS.findIndex((s) => s.id === scenarioId) : SCENARIOS.length;
+  const sceneIndex = step === "welcome" ? 0 : (STEPS.indexOf(step) + (scenarioId ? SCENARIOS.findIndex((s) => s.id === scenarioId) : 0)) % 5;
+
+  // Result and costs need a computed verdict; otherwise stay on the details step.
+  const shown: Step = (step === "result" || step === "costs") && !verdict ? "details" : step;
+
+  if (shown === "welcome") {
+    return (
+      <>
+        <HarvestBackdrop sceneIndex={0} strong />
+        <div lang={language}>
+          <WelcomeScreen t={t} language={language} onLanguage={setLanguage} onStart={() => go("details")} onExample={applyScenario} />
+        </div>
+      </>
+    );
+  }
+
+  const stepIndex = (shown === "details" ? 0 : shown === "result" ? 1 : 2) as 0 | 1 | 2;
+  const notReady = !market ? (marketError[form.commodity] ? t.noData : t.loading) : invalid.size ? t.fixInputs : t.liveCalcEmpty;
 
   return (
     <>
       <HarvestBackdrop sceneIndex={sceneIndex} />
-      <div lang={language} className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-5 px-3 pt-4 pb-24 sm:px-6 sm:pt-6 lg:pb-10">
+      <div lang={language} className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-5 px-3 pt-4 pb-6 sm:px-6 sm:pt-6">
         <TopBar
           t={t}
           language={language}
           onLanguage={setLanguage}
-          activeScenario={scenarioId}
-          onScenario={applyScenario}
+          onHome={() => go("welcome")}
           provenance={market ? { origin: market.origin, asOfDate: oldest?.asOfDate, freshness: oldest ? freshness[oldest.mandiId] : undefined } : undefined}
         />
+        <StepNav t={t} current={stepIndex} onGo={(i) => go(i === 0 ? "details" : i === 1 ? "result" : "costs")} />
 
-        {/* Phones: one column, verdict first. Desktop: inputs left, answer right. */}
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-6">
-          <div className="contents lg:flex lg:flex-col lg:gap-5">
-            <div className="max-lg:order-2">
+        {shown === "details" ? (
+          <>
+            <ScenarioPills t={t} active={scenarioId} onPick={applyScenario} />
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
               <InputCard t={t} language={language} form={form} invalid={invalid} onChange={patchForm} onCommodityChange={changeCommodity} onParsed={applyParsed} />
+              <div className="lg:sticky lg:top-4">
+                <Panel title={`🧮 ${t.liveCalc}`} hint={t.liveCalcHint}>
+                  {verdict ? <MarketTable t={t} verdict={verdict} distances={distances} freshness={freshness} /> : <p className="text-sage">{notReady}</p>}
+                </Panel>
+              </div>
             </div>
-            <div className="max-lg:order-3">
-              <CostCard
-                t={t}
-                costs={costs}
-                defaults={defaultCosts(form.commodity)}
-                verdict={verdict}
-                onChange={(patch) => {
-                  setCosts((c) => ({ ...c, ...patch }));
-                  setScenarioId(undefined);
-                }}
-                onReset={() => setCosts(defaultCosts(form.commodity))}
-              />
-            </div>
-          </div>
+            <ActionBar>
+              <button type="button" className={PRIMARY} disabled={!verdict} onClick={() => go("result")}>
+                {t.showResult}
+              </button>
+            </ActionBar>
+          </>
+        ) : null}
 
-          <div className="contents lg:flex lg:flex-col lg:gap-5">
-            <div className="max-lg:order-1">
-              {!market ? (
-                <Notice tone={marketError[form.commodity] ? "warn" : "plain"}>{marketError[form.commodity] ? t.noData : t.loading}</Notice>
-              ) : verdict ? (
-                <VerdictHero t={t} verdict={verdict} distances={distances} />
-              ) : (
-                <Notice tone="warn">{invalid.size ? t.fixInputs : t.noData}</Notice>
-              )}
+        {shown === "result" && verdict ? (
+          <>
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:items-start">
+              <VerdictHero t={t} verdict={verdict} distances={distances} />
+              <Panel title={t.howCompare}>
+                <MarketTable t={t} verdict={verdict} distances={distances} freshness={freshness} showVerdict />
+              </Panel>
             </div>
-            {verdict && template && market && origin ? (
-              <>
-                <div className="max-lg:order-4">
-                  <CompareCard t={t} verdict={verdict} distances={distances} freshness={freshness} />
-                </div>
-                <div className="max-lg:order-5">
-                  <SummaryCard
-                    t={t}
-                    language={language}
-                    verdict={verdict}
-                    template={template}
-                    shareTitle={`BhaavGhar · ${form.quantity} ${t.quintals} ${COMMODITY_NAMES[language][form.commodity]} · ${origin.name}`}
-                    freshness={freshness}
-                    marketOrigin={market.origin}
-                    ai={aiState}
-                    aiAvailable={aiAvailable}
-                    onRewrite={() => void rewriteWithAi()}
-                  />
-                </div>
-              </>
-            ) : null}
-          </div>
-        </div>
+            <ActionBar>
+              <button type="button" className={SECONDARY} onClick={() => go("details")}>
+                {t.back}
+              </button>
+              <button type="button" className={PRIMARY} onClick={() => go("costs")}>
+                {t.seeCosts}
+              </button>
+            </ActionBar>
+          </>
+        ) : null}
+
+        {shown === "costs" && verdict && template && market && origin ? (
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h1 className="font-display text-3xl font-bold">{t.costsPageTitle}</h1>
+                <p className="text-sm text-sage">{t.costsPageHint}</p>
+              </div>
+              {/* Live answer while costs change */}
+              <p key={verdict.winner.optionId} className="animate-flip-pulse rounded-2xl bg-forest px-4 py-2 font-bold text-cream tabular-nums">
+                ✅ {optionName(verdict.winner, t)} · {formatRupees(verdict.winner.netPerQtl)}
+                {t.perQtl}
+              </p>
+            </div>
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:items-start">
+              <div className="flex flex-col gap-5">
+                <CostCard
+                  t={t}
+                  costs={costs}
+                  defaults={defaultCosts(form.commodity)}
+                  verdict={verdict}
+                  onChange={(patch) => {
+                    setCosts((c) => ({ ...c, ...patch }));
+                    setScenarioId(undefined);
+                  }}
+                  onReset={() => setCosts(defaultCosts(form.commodity))}
+                />
+                <CostBreakdown t={t} verdict={verdict} />
+              </div>
+              <div>
+                <SummaryCard
+                  t={t}
+                  language={language}
+                  verdict={verdict}
+                  template={template}
+                  shareTitle={`BhaavGhar · ${form.quantity} ${t.quintals} ${COMMODITY_NAMES[language][form.commodity]} · ${origin.name}`}
+                  freshness={freshness}
+                  marketOrigin={market.origin}
+                  ai={aiState}
+                  aiAvailable={aiAvailable}
+                  onRewrite={() => void rewriteWithAi()}
+                />
+              </div>
+            </div>
+            <ActionBar sticky={false}>
+              <button type="button" className={SECONDARY} onClick={() => go("result")}>
+                {t.back}
+              </button>
+              <button type="button" className={`${SECONDARY} flex-1`} onClick={() => go("details")}>
+                {t.editDetails}
+              </button>
+              <button type="button" className={SECONDARY} onClick={() => go("welcome")}>
+                {t.startOver}
+              </button>
+            </ActionBar>
+          </>
+        ) : null}
 
         <footer className="text-center text-xs text-sage">{t.footer}</footer>
       </div>
-
-      {verdict && !heroVisible ? (
-        <a
-          href="#verdict"
-          className="fixed inset-x-3 bottom-3 z-10 flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-forest/30 bg-card/95 px-4 py-2 shadow-[0_8px_24px_-8px_rgba(26,34,24,0.35)] backdrop-blur lg:hidden"
-        >
-          <span className="truncate font-bold">✅ {optionName(verdict.winner, t)}</span>
-          <span className="shrink-0 text-lg font-extrabold text-forest tabular-nums">
-            {formatRupees(verdict.winner.netPerQtl)}
-            <span className="text-sm">{t.perQtl}</span>
-            {verdict.traps.length ? " ⚠️" : ""}
-          </span>
-        </a>
-      ) : null}
     </>
   );
 }

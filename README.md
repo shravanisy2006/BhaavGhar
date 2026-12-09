@@ -6,7 +6,7 @@
 
 Built solo for **PromptWars HackAegis, PS2: MANDISETU**.
 
-![BhaavGhar on desktop: Latur APMC recommended, Pune flagged as a price trap](docs/screenshots/desktop.png)
+![BhaavGhar start page](docs/screenshots/start.png)
 
 ---
 
@@ -35,9 +35,11 @@ It turns a price list into **one clear, defensible decision**:
 - **Voice or text, in English, हिंदी or मराठी**, with confirmation chips before anything is computed.
 - **WhatsApp share card:** a plain-text summary with the date stamp and estimate disclaimer.
 
-| The headline trap, on a phone | Marathi: moist onion from Niphad | A slider at its flip point |
-|---|---|---|
-| ![Headline trap verdict on mobile](docs/screenshots/mobile-trap.png) | ![Marathi verdict on mobile](docs/screenshots/mobile-marathi.png) | ![Freight slider pulsing at the flip point](docs/screenshots/flip-point.png) |
+| 1. Your crop: picture cards + live calculation | 2. Best place to sell |
+|---|---|
+| ![Crop details with live calculation](docs/screenshots/details.png) | ![Result: Latur recommended, Pune flagged as a trap](docs/screenshots/result.png) |
+| **3. Costs & ready-made message** | **On a phone, in Marathi** |
+| ![Cost sliders and shareable message](docs/screenshots/costs.png) | ![Marathi details page on mobile](docs/screenshots/mobile-marathi.png) |
 
 ---
 
@@ -56,22 +58,13 @@ template explanations). To enable Gemini, set `GEMINI_API_KEY` in `.env.local`.
 
 ## 3-minute demo script
 
-1. **The trap.** The page opens on the *Headline trap* scenario: 50 qtl soybean from Ausa. The verdict is **Latur APMC,
-   ≈ ₹4,234/qtl**. Pune shows ₹200/qtl more but pays **₹2,749 less**, so it is flagged
-   as a price trap.
-2. **Why.** *Compare markets* opens on Pune: its ₹4,650 peels down through ₹284/qtl of truck cost to ₹4,179, below the dashed line of Latur's net.
-   "What would change the answer" says Pune wins only below **₹31.1/km** truck hire, or from **65 qtl**.
-3. **Flip point.** Drag *Truck hire* towards ₹31/km: the slider turns terracotta and pulses as it nears the flip point. Cross it and the verdict card pulses and flips to Pune. Then reset.
-4. **Shared truck.** Open the *Shared truck / FPO* pill with 100 qtl: the bill is split, and Pune now pays more.
-5. **Local offer.** Open *Adatiya offer* and enter 4150: "Too low. Ask for at least ₹4,234/qtl."
-6. **Voice / Hindi.** In *Say it or type it*, say or type *"मेरे पास ५० क्विंटल सोयाबीन है, औसा से, व्यापारी का भाव 4150 है"*.
-   The fields fill in immediately, chips confirm them, and the whole app switches to Hindi.
-7. **Scenario pills.** Tap *Adatiya offer*, *Shared truck*, *Far mandi wins* and *Moist onion* in turn to show each story in one tap.
-8. **Honesty.** Point at the badges: *Demo prices (illustrative)* and the freshness badge.
-   Then *Rewrite with AI*: Gemini rewords the summary, but any number it invents is rejected.
-9. **Share.** The WhatsApp card carries the verdict, date stamp and disclaimer.
-10. **Counter-example.** The *Far mandi wins* pill (tur): from Ausa, the farther Pune market really does pay
-   more, and the app says so. It is not biased towards the nearest mandi.
+1. **Start page.** The saying sets the problem: *"The mandi tells you the price. Only the full account tells you the profit."* Tap **Start**.
+2. **Your crop.** Pick **soybean** from the crop pictures, tap **50** quintals, choose **Ausa**. The **live calculation** on the side already shows every mandi: reference price − costs = your net.
+3. **Voice / Hindi.** In *Say it or type it*, say *"मेरे पास ५० क्विंटल सोयाबीन है, औसा से, व्यापारी का भाव 4150 है"*: the fields fill in and the app switches to Hindi.
+4. **Show best place to sell.** **Latur APMC, ≈ ₹4,234/qtl.** Pune shows ₹200/qtl more but pays **₹2,749 less**, flagged as a trap. One flip line: Pune wins only below **₹31.1/km** truck hire.
+5. **See costs & ready message.** Drag *Truck hire* towards ₹31/km: the slider glows near the flip point; cross it and the answer badge flips to Pune. *Where the money goes* peels Pune's ₹4,650 down to its net, below the dashed line of Latur's net.
+6. **Ready-made message.** Reference market data (with date and Fresh / Aging / Stale badge) sits apart from the estimated message. Share on WhatsApp or copy. With a Gemini key, *Rewrite with AI* rewords it; any invented number is rejected.
+7. **Examples.** The *Shared truck*, *Adatiya offer*, *Far mandi wins* and *Moist onion* pills each tell one story in one tap.
 
 ---
 
@@ -187,25 +180,22 @@ green** (`#1E5631`) for the winning choice, **terracotta** (`#C85A17`, darkened 
 for small text contrast) for traps, costs and staleness, and **sage** (`#4A6352`) for metadata.
 Serif display headings, tabular numbers.
 
-**Layout: five blocks, nothing repeated.**
+**Flow: one start page, then three short steps** (in the URL hash, so the phone's back button works):
 
-1. **Verdict** (top on phones): best market, estimated net ₹/qtl and total in hand, **one**
-   line of gain (or the trap it beats), the local-offer answer if one was entered, and **one**
-   flip-point line.
-2. **What are you selling?** A *Say it or type it* bar (voice or text) fills the real form
-   fields straight away. Then just **three steps**: crop, quantity (quintals), selling from.
-   Quality/moisture, adatiya offer and shared truck sit behind *Optional* pills.
-3. **Your costs:** three sliders (truck hire ₹/km, hamali ₹/qtl, commission & cess %), with
-   trip cost, truck capacity and weight loss under *More cost settings*, plus *Reset defaults*.
-   A slider glows and says so when it nears its flip point.
-4. **Compare markets:** one list (reference price vs your net), and **one** breakdown chart
-   for the selected market, with a dashed line at the best market's net.
-5. **Summary to share:** *Reference market data* (min–max and modal, date, Fresh / Aging /
-   Stale badge, source) kept apart from the *Estimated net realization* message, with
-   WhatsApp, Copy and optional *Rewrite with AI*.
+0. **Start page:** what BhaavGhar is for, an original saying in the farmer's language, the five
+   crops as pictures, three-step explainer, **Start**, and one-tap examples.
+1. **Your crop:** *Say it or type it* (voice or text fills the real fields), then crop
+   **picture cards**, quantity (quintals, with 10 / 25 / 50 / 100 shortcuts) and selling from.
+   Quality, adatiya offer and shared truck sit behind *Optional* pills. A **live calculation**
+   table at the side shows every mandi as reference price − costs = net. One button:
+   **Show best place to sell**.
+2. **Best place:** the verdict card (net ₹/qtl, total in hand, the trap it beats, the local-offer
+   answer, one flip line) next to **How every market compares**.
+3. **Costs & message:** three cost sliders (+ *More cost settings*), *Where the money goes*
+   breakdown, and beside it the **ready-made message** with reference data kept apart from
+   the estimate, WhatsApp and Copy. A live badge shows the answer as costs change.
 
-Top bar: BhaavGhar mark + *MANDISETU*, scenario pills (including **Headline trap**),
-**EN / हिं / म**, and a data provenance pill.
+Crop pictures and the background scene are original SVG illustrations drawn for this project.
 
 **Background.** An original, hand-built SVG scene of farmers harvesting a field
 (`HarvestBackdrop`), at about 9% visual weight, faded into the canvas with a radial vignette, so

@@ -63,7 +63,7 @@ const ROWS = [
   { y: 960, h: 70, step: 124, sway: false },
 ] as const;
 
-export function HarvestBackdrop({ sceneIndex = 0 }: { sceneIndex?: number }) {
+export function HarvestBackdrop({ sceneIndex = 0, strong = false }: { sceneIndex?: number; strong?: boolean }) {
   const layer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -95,7 +95,7 @@ export function HarvestBackdrop({ sceneIndex = 0 }: { sceneIndex?: number }) {
           WebkitMaskImage: "radial-gradient(ellipse 75% 80% at 50% 85%, #000 35%, transparent 80%)",
         }}
       >
-        <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" className="harvest-drift h-full w-full opacity-[0.09]">
+        <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" className={`harvest-drift h-full w-full transition-opacity duration-700 ${strong ? "opacity-[0.17]" : "opacity-[0.09]"}`}>
           <circle cx={1270} cy={250} r={92} fill={TERRACOTTA} opacity={0.55} />
           <path d="M0 560 Q220 470 460 520 T940 500 T1380 470 T1600 500 L1600 1000 L0 1000 Z" fill={SAGE} opacity={0.35} />
           <path d="M0 610 Q300 560 640 590 T1240 570 T1600 590 L1600 1000 L0 1000 Z" fill={SAGE} opacity={0.4} />

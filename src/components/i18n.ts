@@ -5,7 +5,6 @@ import type { Freshness, Language, QualityGrade } from "@/schemas/domain";
 
 export interface UiText {
   languageLabel: string;
-  tryCase: string;
   scenarios: Record<Scenario["id"], string>;
   // Input card
   inputTitle: string;
@@ -27,7 +26,6 @@ export interface UiText {
   quintals: string;
   village: string;
   optional: string;
-  remove: string;
   grade: string;
   grades: Record<QualityGrade, string>;
   gradeIsEstimate: string;
@@ -97,6 +95,27 @@ export interface UiText {
   copy: string;
   copied: string;
   whatsapp: string;
+  // Flow
+  welcomeKicker: string;
+  welcomeTitle: string;
+  welcomeQuote: string;
+  welcomeSteps: readonly [string, string, string];
+  start: string;
+  tryDemo: string;
+  stepNames: readonly [string, string, string];
+  examples: string;
+  liveCalc: string;
+  liveCalcHint: string;
+  liveCalcEmpty: string;
+  costsCol: string;
+  showResult: string;
+  seeCosts: string;
+  back: string;
+  editDetails: string;
+  howCompare: string;
+  costsPageTitle: string;
+  costsPageHint: string;
+  startOver: string;
   // Page
   loading: string;
   noData: string;
@@ -105,7 +124,6 @@ export interface UiText {
 
 const en: UiText = {
   languageLabel: "Language",
-  tryCase: "Try a case",
   scenarios: {
     "headline-trap": "Headline trap",
     "local-offer": "Adatiya offer",
@@ -132,7 +150,6 @@ const en: UiText = {
   quintals: "quintals",
   village: "Selling from",
   optional: "Optional",
-  remove: "Remove",
   grade: "Quality / moisture",
   grades: { FAQ: "Good (FAQ)", AVERAGE: "Average / some moisture", BELOW_AVERAGE: "Below average" },
   gradeIsEstimate: "Your own estimate. Lower quality sells nearer the day's lowest price.",
@@ -181,8 +198,8 @@ const en: UiText = {
   flipAtLeast: (v) => `${v} or more`,
   flipAtMost: (v) => `${v} or less`,
   localBuyer: "Local buyer",
-  compareTitle: "Compare markets",
-  compareHint: "Tap a market to see where its price goes.",
+  compareTitle: "Where the money goes",
+  compareHint: "Tap a market to see its costs, one by one.",
   referencePrice: "Reference price",
   yourNet: "Your net",
   advertised: "Price",
@@ -197,7 +214,7 @@ const en: UiText = {
   bestNetLine: (name) => `${name} net`,
   axisNote: (from) => `Scale starts at ${from} so costs are visible.`,
   trapTag: "Trap",
-  summaryTitle: "Summary to share",
+  summaryTitle: "Ready-made message to share",
   referenceData: "Reference market data",
   estimatedNet: "Estimated net realization",
   sourceDemo: "Demo prices (illustrative, not official)",
@@ -213,6 +230,30 @@ const en: UiText = {
   copy: "Copy",
   copied: "Copied",
   whatsapp: "Share on WhatsApp",
+  welcomeKicker: "For farmers selling at the mandi",
+  welcomeTitle: "Find where your crop truly pays the most",
+  welcomeQuote: "The mandi tells you the price. Only the full account tells you the profit.",
+  welcomeSteps: [
+    "Tell us your crop, quantity and village",
+    "We compare every mandi after truck, hamali and commission",
+    "Get the best place to sell and a message to share",
+  ],
+  start: "Start →",
+  tryDemo: "See an example",
+  stepNames: ["Your crop", "Best place", "Costs & message"],
+  examples: "Examples",
+  liveCalc: "Live calculation",
+  liveCalcHint: "Updates as you type. Net is after truck, hamali, commission and weight loss.",
+  liveCalcEmpty: "Enter your quantity to see the calculation.",
+  costsCol: "Costs",
+  showResult: "Show best place to sell →",
+  seeCosts: "See costs & ready message →",
+  back: "← Back",
+  editDetails: "Change details",
+  howCompare: "How every market compares",
+  costsPageTitle: "Your costing",
+  costsPageHint: "Move the sliders: the answer and the message update together.",
+  startOver: "Start over",
   loading: "Loading prices…",
   noData: "No mandi prices available for this crop.",
   footer: "Estimates from reference prices and your cost settings. Not a guaranteed price.",
@@ -220,7 +261,6 @@ const en: UiText = {
 
 const hi: UiText = {
   languageLabel: "भाषा",
-  tryCase: "उदाहरण देखें",
   scenarios: {
     "headline-trap": "भाव का जाल",
     "local-offer": "आढ़तिया ऑफ़र",
@@ -247,7 +287,6 @@ const hi: UiText = {
   quintals: "क्विंटल",
   village: "कहाँ से बेच रहे हैं",
   optional: "वैकल्पिक",
-  remove: "हटाएँ",
   grade: "गुणवत्ता / नमी",
   grades: { FAQ: "अच्छा (FAQ)", AVERAGE: "औसत / थोड़ी नमी", BELOW_AVERAGE: "औसत से कम" },
   gradeIsEstimate: "यह आपका अनुमान है। कम गुणवत्ता का भाव दिन के न्यूनतम भाव के पास होता है।",
@@ -296,8 +335,8 @@ const hi: UiText = {
   flipAtLeast: (v) => `${v} या ज़्यादा हो`,
   flipAtMost: (v) => `${v} या कम हो`,
   localBuyer: "स्थानीय व्यापारी",
-  compareTitle: "मंडियों की तुलना",
-  compareHint: "भाव कहाँ जाता है देखने के लिए मंडी दबाएँ।",
+  compareTitle: "पैसा कहाँ जाता है",
+  compareHint: "हर खर्च देखने के लिए मंडी दबाएँ।",
   referencePrice: "संदर्भ भाव",
   yourNet: "आपका शुद्ध",
   advertised: "भाव",
@@ -312,7 +351,7 @@ const hi: UiText = {
   bestNetLine: (name) => `${name} शुद्ध`,
   axisNote: (from) => `खर्च दिखें इसलिए पैमाना ${from} से शुरू होता है।`,
   trapTag: "जाल",
-  summaryTitle: "भेजने लायक सारांश",
+  summaryTitle: "भेजने के लिए तैयार संदेश",
   referenceData: "संदर्भ मंडी भाव",
   estimatedNet: "अनुमानित शुद्ध कमाई",
   sourceDemo: "डेमो भाव (उदाहरण, आधिकारिक नहीं)",
@@ -328,6 +367,30 @@ const hi: UiText = {
   copy: "कॉपी करें",
   copied: "कॉपी हो गया",
   whatsapp: "WhatsApp पर भेजें",
+  welcomeKicker: "मंडी में बेचने वाले किसानों के लिए",
+  welcomeTitle: "जानिए आपकी फसल कहाँ सच में सबसे ज़्यादा कमाएगी",
+  welcomeQuote: "मंडी भाव बताती है, पर कमाई तो पूरा हिसाब बताता है।",
+  welcomeSteps: [
+    "अपनी फसल, मात्रा और गाँव बताइए",
+    "हम ट्रक, हमाली और कमीशन घटाकर हर मंडी की तुलना करेंगे",
+    "सबसे अच्छी जगह और भेजने लायक संदेश पाइए",
+  ],
+  start: "शुरू करें →",
+  tryDemo: "उदाहरण देखें",
+  stepNames: ["आपकी फसल", "सबसे अच्छी जगह", "खर्च और संदेश"],
+  examples: "उदाहरण",
+  liveCalc: "तुरंत हिसाब",
+  liveCalcHint: "लिखते ही बदलता है। शुद्ध = ट्रक, हमाली, कमीशन और वज़न घट के बाद।",
+  liveCalcEmpty: "हिसाब देखने के लिए मात्रा भरें।",
+  costsCol: "खर्च",
+  showResult: "सबसे अच्छी जगह दिखाएँ →",
+  seeCosts: "खर्च और तैयार संदेश देखें →",
+  back: "← पीछे",
+  editDetails: "जानकारी बदलें",
+  howCompare: "हर मंडी की तुलना",
+  costsPageTitle: "आपका खर्च हिसाब",
+  costsPageHint: "स्लाइडर बदलें: जवाब और संदेश साथ में बदलेंगे।",
+  startOver: "फिर से शुरू करें",
   loading: "भाव लोड हो रहे हैं…",
   noData: "इस फसल के मंडी भाव उपलब्ध नहीं हैं।",
   footer: "ये संदर्भ भावों और आपकी खर्च सेटिंग पर आधारित अनुमान हैं। पक्का भाव नहीं है।",
@@ -335,7 +398,6 @@ const hi: UiText = {
 
 const mr: UiText = {
   languageLabel: "भाषा",
-  tryCase: "उदाहरण पाहा",
   scenarios: {
     "headline-trap": "भावाचा सापळा",
     "local-offer": "अडत्याची ऑफर",
@@ -362,7 +424,6 @@ const mr: UiText = {
   quintals: "क्विंटल",
   village: "कुठून विकत आहात",
   optional: "ऐच्छिक",
-  remove: "काढा",
   grade: "दर्जा / ओलावा",
   grades: { FAQ: "चांगला (FAQ)", AVERAGE: "सरासरी / थोडा ओलावा", BELOW_AVERAGE: "सरासरीपेक्षा कमी" },
   gradeIsEstimate: "हा तुमचा अंदाज आहे. कमी दर्जाला दिवसाच्या किमान भावाजवळ भाव मिळतो.",
@@ -411,8 +472,8 @@ const mr: UiText = {
   flipAtLeast: (v) => `${v} किंवा जास्त असेल`,
   flipAtMost: (v) => `${v} किंवा कमी असेल`,
   localBuyer: "स्थानिक व्यापारी",
-  compareTitle: "बाजारांची तुलना",
-  compareHint: "भाव कुठे जातो ते पाहण्यासाठी बाजार दाबा.",
+  compareTitle: "पैसा कुठे जातो",
+  compareHint: "प्रत्येक खर्च पाहण्यासाठी बाजार दाबा.",
   referencePrice: "संदर्भ भाव",
   yourNet: "तुमचे निव्वळ",
   advertised: "भाव",
@@ -427,7 +488,7 @@ const mr: UiText = {
   bestNetLine: (name) => `${name} निव्वळ`,
   axisNote: (from) => `खर्च दिसावा म्हणून मापन ${from} पासून सुरू होते.`,
   trapTag: "सापळा",
-  summaryTitle: "पाठवण्यासाठी सारांश",
+  summaryTitle: "पाठवण्यासाठी तयार संदेश",
   referenceData: "संदर्भ बाजारभाव",
   estimatedNet: "अंदाजे निव्वळ कमाई",
   sourceDemo: "डेमो भाव (उदाहरणादाखल, अधिकृत नाहीत)",
@@ -443,6 +504,30 @@ const mr: UiText = {
   copy: "कॉपी करा",
   copied: "कॉपी झाले",
   whatsapp: "WhatsApp वर पाठवा",
+  welcomeKicker: "बाजारात माल विकणाऱ्या शेतकऱ्यांसाठी",
+  welcomeTitle: "तुमच्या पिकाला खरोखर सर्वाधिक पैसे कुठे मिळतील ते जाणून घ्या",
+  welcomeQuote: "बाजार भाव सांगतो, पण नफा तर पूर्ण हिशोबच सांगतो.",
+  welcomeSteps: [
+    "तुमचे पीक, प्रमाण आणि गाव सांगा",
+    "ट्रक, हमाली आणि अडत वजा करून आम्ही प्रत्येक बाजाराची तुलना करू",
+    "सर्वोत्तम ठिकाण आणि पाठवण्यासाठी तयार संदेश मिळवा",
+  ],
+  start: "सुरू करा →",
+  tryDemo: "उदाहरण पाहा",
+  stepNames: ["तुमचे पीक", "सर्वोत्तम ठिकाण", "खर्च आणि संदेश"],
+  examples: "उदाहरणे",
+  liveCalc: "लगेच हिशोब",
+  liveCalcHint: "लिहिताच बदलतो. निव्वळ = ट्रक, हमाली, अडत आणि वजनघटीनंतर.",
+  liveCalcEmpty: "हिशोब पाहण्यासाठी प्रमाण भरा.",
+  costsCol: "खर्च",
+  showResult: "सर्वोत्तम ठिकाण दाखवा →",
+  seeCosts: "खर्च आणि तयार संदेश पाहा →",
+  back: "← मागे",
+  editDetails: "माहिती बदला",
+  howCompare: "प्रत्येक बाजाराची तुलना",
+  costsPageTitle: "तुमचा खर्च हिशोब",
+  costsPageHint: "स्लायडर बदला: उत्तर आणि संदेश एकत्र बदलतील.",
+  startOver: "पुन्हा सुरू करा",
   loading: "भाव लोड होत आहेत…",
   noData: "या पिकाचे बाजारभाव उपलब्ध नाहीत.",
   footer: "हे संदर्भ भाव आणि तुमच्या खर्च सेटिंगवर आधारित अंदाज आहेत. हमी भाव नाही.",

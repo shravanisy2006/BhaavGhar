@@ -6,6 +6,7 @@ import type { IntentResult } from "@/ai/intentParser";
 import { ORIGINS } from "@/data/origins";
 import { missingFields, type FormState } from "@/lib/formState";
 import { COMMODITIES, QUALITY_GRADES, type Commodity, type Language } from "@/schemas/domain";
+import { CropArt } from "./CropArt";
 import { SPEECH_LOCALES, type UiText } from "./i18n";
 import { useSpeechInput } from "./useSpeechInput";
 
@@ -13,6 +14,8 @@ const INPUT =
   "min-h-12 w-full rounded-xl border border-line bg-cream/60 px-3 text-lg outline-none transition-colors focus-visible:border-forest focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-forest/25 aria-[invalid=true]:border-terracotta aria-[invalid=true]:bg-terracotta-soft";
 
 type Extra = "grade" | "offer" | "pool";
+
+const QUICK_QUANTITIES = [10, 25, 50, 100] as const;
 
 interface Props {
   t: UiText;
@@ -195,21 +198,25 @@ export function InputCard({ t, language, form, invalid, onChange, onCommodityCha
       {/* The three things every farmer needs to enter */}
       <div className="mt-5 flex flex-col gap-5">
         <Step n={1} label={t.crop}>
-          <div role="radiogroup" aria-label={t.crop} className="flex flex-wrap gap-2">
-            {COMMODITIES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={form.commodity === c}
-                onClick={() => onCommodityChange(c)}
-                className={`min-h-11 rounded-full border px-4 font-semibold transition-colors ${
-                  form.commodity === c ? "border-forest bg-forest text-cream" : "border-line bg-card hover:border-forest"
-                }`}
-              >
-                {COMMODITY_NAMES[language][c]}
-              </button>
-            ))}
+          <div role="radiogroup" aria-label={t.crop} className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {COMMODITIES.map((c) => {
+              const on = form.commodity === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => onCommodityChange(c)}
+                  className={`flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 text-sm font-semibold transition-all ${
+                    on ? "border-forest bg-forest-soft shadow-sm" : "border-line bg-card hover:-translate-y-0.5 hover:border-forest/50"
+                  }`}
+                >
+                  <CropArt commodity={c} className="size-11" />
+                  <span className={`text-center leading-tight ${on ? "text-forest" : ""}`}>{COMMODITY_NAMES[language][c]}</span>
+                </button>
+              );
+            })}
           </div>
         </Step>
 
@@ -227,6 +234,21 @@ export function InputCard({ t, language, form, invalid, onChange, onCommodityCha
             <span id="qty-unit" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sage">
               {t.quintals}
             </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {QUICK_QUANTITIES.map((q) => (
+              <button
+                key={q}
+                type="button"
+                aria-pressed={form.quantity === String(q)}
+                onClick={() => onChange({ quantity: String(q) })}
+                className={`min-h-10 rounded-full border px-3.5 text-sm font-semibold tabular-nums transition-colors ${
+                  form.quantity === String(q) ? "border-forest bg-forest text-cream" : "border-line bg-card hover:border-forest"
+                }`}
+              >
+                {q}
+              </button>
+            ))}
           </div>
         </Step>
 

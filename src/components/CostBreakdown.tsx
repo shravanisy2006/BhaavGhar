@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import type { FreshnessInfo } from "@/data/freshness";
 import type { Verdict } from "@/engine/types";
 import { formatRupees } from "@/lib/format";
 import { buildWaterfall, type WaterfallStep } from "@/lib/waterfall";
@@ -20,12 +19,10 @@ const COST_COLOR: Record<string, string> = {
 interface Props {
   t: UiText;
   verdict: Verdict;
-  distances: Readonly<Record<string, number>>;
-  freshness: Readonly<Record<string, FreshnessInfo>>;
 }
 
-/** One list of markets and one breakdown chart for whichever market is selected. */
-export function CompareCard({ t, verdict, distances, freshness }: Props) {
+/** One breakdown chart: the selected market's price, cost by cost, down to its net. */
+export function CostBreakdown({ t, verdict }: Props) {
   const { winner, ranked } = verdict;
   const trapIds = new Set(verdict.traps.map((tr) => tr.optionId));
   // Open on the trap when there is one: that's the price worth taking apart.
@@ -47,18 +44,9 @@ export function CompareCard({ t, verdict, distances, freshness }: Props) {
       <h2 className="font-display text-xl font-bold">{t.compareTitle}</h2>
       <p className="mt-1 text-sm text-sage">{t.compareHint}</p>
 
-      <div role="radiogroup" aria-label={t.compareTitle} className="mt-3 flex flex-col gap-1.5">
-        <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-3 text-xs font-semibold text-sage">
-          <span />
-          <span className="text-right">{t.referencePrice}</span>
-          <span className="w-20 text-right">
-            {t.yourNet} <span className="rounded bg-parchment px-1 text-[10px]">{t.estimateTag}</span>
-          </span>
-        </div>
+      <div role="radiogroup" aria-label={t.compareTitle} className="mt-3 flex flex-wrap gap-2">
         {ranked.map((o) => {
           const active = o.optionId === selected.optionId;
-          const fresh = o.quote ? freshness[o.quote.mandiId] : undefined;
-          const trap = trapIds.has(o.optionId);
           return (
             <button
               key={o.optionId}
@@ -66,25 +54,12 @@ export function CompareCard({ t, verdict, distances, freshness }: Props) {
               role="radio"
               aria-checked={active}
               onClick={() => setChosen(o.optionId)}
-              className={`grid min-h-12 grid-cols-[1fr_auto_auto] items-center gap-x-4 rounded-xl border px-3 py-2 text-left transition-colors ${
-                active ? "border-ink bg-parchment" : "border-transparent hover:border-line"
+              className={`min-h-10 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
+                active ? "border-ink bg-ink text-cream" : "border-line bg-card hover:border-sage"
               }`}
             >
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">
-                  {o.optionId === winner.optionId ? "✅ " : trap ? "⚠️ " : ""}
-                  {optionName(o, t)}
-                </span>
-                <span className="block text-xs text-sage">
-                  {distances[o.optionId] !== undefined ? `${distances[o.optionId]} ${t.km}` : ""}
-                  {trap ? <span className="ml-1 font-bold text-terracotta-ink">· {t.trapTag}</span> : null}
-                  {fresh && fresh.level !== "FRESH" ? <span className="ml-1 font-bold text-terracotta-ink">· {t.freshness[fresh.level]}</span> : null}
-                </span>
-              </span>
-              <span className={`text-right tabular-nums ${trap ? "font-bold text-terracotta-ink" : ""}`}>{formatRupees(o.headlinePerQtl)}</span>
-              <span className={`w-20 text-right font-bold tabular-nums ${o.optionId === winner.optionId ? "text-forest" : ""}`}>
-                {formatRupees(o.netPerQtl)}
-              </span>
+              {o.optionId === winner.optionId ? "✅ " : trapIds.has(o.optionId) ? "⚠️ " : ""}
+              {optionName(o, t)}
             </button>
           );
         })}

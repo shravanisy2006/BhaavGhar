@@ -1,7 +1,25 @@
 import type { IntentResult } from "@/ai/intentParser";
 import { getOrigin } from "@/data/origins";
-import type { Commodity, CostAssumptions, DecisionInputRaw, QualityGrade } from "@/schemas/domain";
+import {
+  DEFAULT_WAITING_CHARGE_PER_VEHICLE,
+  type Commodity,
+  type CostAssumptions,
+  type DecisionInputRaw,
+  type PaymentTerm,
+  type QualityGrade,
+} from "@/schemas/domain";
 import type { Scenario } from "./scenarios";
+
+/** One buyer offer as typed (strings while typing; validated by the schema). */
+export interface BuyerDraft {
+  readonly name: string;
+  readonly offer: string;
+  readonly cuts: string;
+  readonly payment: PaymentTerm;
+}
+
+export const MAX_BUYERS = 3;
+export const EMPTY_BUYER: BuyerDraft = { name: "", offer: "", cuts: "", payment: "today" };
 
 /**
  * The form as the farmer sees it. Text fields stay strings while typing;
@@ -12,9 +30,12 @@ export interface FormState {
   readonly quantity: string;
   readonly originId: string;
   readonly grade: QualityGrade;
-  readonly offer: string;
+  readonly buyers: readonly BuyerDraft[];
   readonly poolOn: boolean;
   readonly pool: string;
+  /** Mandis the farmer expects an overnight queue at. */
+  readonly busyMandiIds: readonly string[];
+  readonly waitingCharge: number;
 }
 
 export type RequiredField = "quantityQtl" | "origin";
@@ -25,9 +46,11 @@ export function formFromScenario(s: Scenario): FormState {
     quantity: String(s.quantityQtl),
     originId: s.originId,
     grade: s.grade,
-    offer: s.localOfferPerQtl ? String(s.localOfferPerQtl) : "",
+    buyers: s.localOfferPerQtl ? [{ ...EMPTY_BUYER, offer: String(s.localOfferPerQtl) }] : [],
     poolOn: s.sharedTruckPoolQtl !== undefined,
     pool: String(s.sharedTruckPoolQtl ?? 100),
+    busyMandiIds: [],
+    waitingCharge: DEFAULT_WAITING_CHARGE_PER_VEHICLE,
   };
 }
 
@@ -35,17 +58,19 @@ const toNumber = (s: string) => (s.trim() === "" ? Number.NaN : Number(s.replace
 
 /**
  * Merge what the farmer said into the form. Only fields the sentence actually
- * provided are changed; everything else keeps its current value.
+ * provided are changed; everything else keeps its current value. A spoken
+ * "local offer" fills the first buyer row.
  */
 export function applyIntent(form: FormState, result: Pick<IntentResult, "intent" | "originId">): FormState {
   const i = result.intent;
+  const offer = i.localBuyerOfferPerQtl;
   return {
     ...form,
     ...(i.commodity ? { commodity: i.commodity } : {}),
     ...(i.quantityQtl ? { quantity: String(i.quantityQtl) } : {}),
     ...(result.originId ? { originId: result.originId } : {}),
     ...(i.qualityGrade ? { grade: i.qualityGrade } : {}),
-    ...(i.localBuyerOfferPerQtl ? { offer: String(i.localBuyerOfferPerQtl) } : {}),
+    ...(offer ? { buyers: [{ ...(form.buyers[0] ?? EMPTY_BUYER), offer: String(offer) }, ...form.buyers.slice(1)] } : {}),
     ...(i.sharedTruckPoolQtl ? { poolOn: true, pool: String(i.sharedTruckPoolQtl) } : {}),
   };
 }
@@ -60,14 +85,26 @@ export function missingFields(form: FormState): RequiredField[] {
 }
 
 export function toDecisionInput(form: FormState, costs: CostAssumptions): DecisionInputRaw {
+  // Rows the farmer opened but left without a price are ignored, not errors.
+  const buyers = form.buyers
+    .filter((b) => b.offer.trim() !== "")
+    .map((b) => ({
+      name: b.name,
+      offerPerQtl: toNumber(b.offer),
+      deductionPerQtl: b.cuts.trim() === "" ? 0 : toNumber(b.cuts),
+      payment: b.payment,
+    }));
   return {
     commodity: form.commodity,
     quantityQtl: toNumber(form.quantity),
     originId: form.originId,
     qualityGrade: form.grade,
     gradeIsEstimated: true,
-    ...(form.offer.trim() ? { localBuyerOfferPerQtl: toNumber(form.offer) } : {}),
+    ...(buyers.length ? { buyerOffers: buyers } : {}),
     ...(form.poolOn ? { sharedTruckPoolQtl: toNumber(form.pool) } : {}),
+    ...(form.busyMandiIds.length ? { busyMandiIds: [...form.busyMandiIds], waitingChargePerVehicle: form.waitingCharge } : {}),
+    // The app always picks the cheapest tempo / mini truck / truck for the load.
+    fitVehicle: true,
     costs,
   };
 }

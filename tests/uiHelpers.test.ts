@@ -17,6 +17,7 @@ function runScenario(s: (typeof SCENARIOS)[number]) {
     localBuyerOfferPerQtl: s.localOfferPerQtl,
     sharedTruckPoolQtl: s.sharedTruckPoolQtl,
     costs: defaultCosts(s.commodity),
+    fitVehicle: true, // as the app does
   });
   return decide(input, snapshotQuotes(s.commodity), origin.distancesKm);
 }

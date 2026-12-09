@@ -4,8 +4,9 @@ import { useState, type ReactNode } from "react";
 import { COMMODITY_NAMES } from "@/ai/facts";
 import type { IntentResult } from "@/ai/intentParser";
 import { ORIGINS } from "@/data/origins";
-import { missingFields, type FormState } from "@/lib/formState";
+import { EMPTY_BUYER, missingFields, type FormState } from "@/lib/formState";
 import { COMMODITIES, QUALITY_GRADES, type Commodity, type Language } from "@/schemas/domain";
+import { BuyerOffers } from "./BuyerOffers";
 import { CropArt } from "./CropArt";
 import { SPEECH_LOCALES, type UiText } from "./i18n";
 import { useSpeechInput } from "./useSpeechInput";
@@ -58,7 +59,8 @@ export function InputCard({ t, language, form, invalid, onChange, onCommodityCha
 
   // An optional section is shown when the farmer opened it, or when it already has a value
   // (e.g. filled in by voice or a scenario).
-  const active: Record<Extra, boolean> = { grade: form.grade !== "FAQ", offer: form.offer.trim() !== "", pool: form.poolOn };
+  const pricedBuyers = form.buyers.filter((b) => b.offer.trim() !== "");
+  const active: Record<Extra, boolean> = { grade: form.grade !== "FAQ", offer: form.buyers.length > 0, pool: form.poolOn };
   const shown = (x: Extra) => opened.has(x) || active[x];
 
   function toggle(x: Extra) {
@@ -66,11 +68,12 @@ export function InputCard({ t, language, form, invalid, onChange, onCommodityCha
     if (shown(x)) {
       next.delete(x);
       if (x === "grade") onChange({ grade: "FAQ" });
-      if (x === "offer") onChange({ offer: "" });
+      if (x === "offer") onChange({ buyers: [] });
       if (x === "pool") onChange({ poolOn: false });
     } else {
       next.add(x);
       if (x === "pool") onChange({ poolOn: true });
+      if (x === "offer") onChange({ buyers: [EMPTY_BUYER] });
     }
     setOpened(next);
   }
@@ -113,7 +116,11 @@ export function InputCard({ t, language, form, invalid, onChange, onCommodityCha
 
   const extras: { id: Extra; label: string; activeLabel?: string }[] = [
     { id: "grade", label: t.grade, activeLabel: active.grade ? t.grades[form.grade] : undefined },
-    { id: "offer", label: t.localOfferShort, activeLabel: active.offer ? `₹${form.offer}${t.perQtl}` : undefined },
+    {
+      id: "offer",
+      label: t.buyersTitle,
+      activeLabel: pricedBuyers.length === 1 ? `${t.buyersTitle}: ₹${pricedBuyers[0]?.offer}${t.perQtl}` : pricedBuyers.length > 1 ? `${t.buyersTitle} (${pricedBuyers.length})` : undefined,
+    },
     { id: "pool", label: t.sharedTruck },
   ];
 
@@ -310,23 +317,8 @@ export function InputCard({ t, language, form, invalid, onChange, onCommodityCha
         ) : null}
 
         {shown("offer") ? (
-          <div id="extra-offer" className="animate-rise-in mt-3 rounded-2xl border border-line p-3">
-            <label htmlFor="offer" className="font-semibold">
-              🤝 {t.localOffer}
-            </label>
-            <div className="relative mt-1.5 max-w-56">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sage">₹</span>
-              <input
-                id="offer"
-                inputMode="decimal"
-                className={`${INPUT} pr-20 pl-7`}
-                value={form.offer}
-                aria-invalid={invalid.has("localBuyerOfferPerQtl")}
-                onChange={(e) => onChange({ offer: e.target.value })}
-              />
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sage">{t.perQtl}</span>
-            </div>
-            <p className="mt-1.5 text-xs text-sage">{t.localOfferHint}</p>
+          <div id="extra-offer" className="mt-3">
+            <BuyerOffers t={t} buyers={form.buyers} onChange={(buyers) => onChange({ buyers })} />
           </div>
         ) : null}
 

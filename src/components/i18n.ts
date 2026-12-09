@@ -1,4 +1,4 @@
-import type { DeductionsPerQtl, FlipParameter } from "@/engine/types";
+import type { DeductionsPerQtl, FlipParameter, VehicleType } from "@/engine/types";
 import type { RequiredField } from "@/lib/formState";
 import type { Scenario } from "@/lib/scenarios";
 import type { Freshness, Language, QualityGrade } from "@/schemas/domain";
@@ -29,9 +29,17 @@ export interface UiText {
   grade: string;
   grades: Record<QualityGrade, string>;
   gradeIsEstimate: string;
-  localOffer: string;
-  localOfferShort: string;
-  localOfferHint: string;
+  buyersTitle: string;
+  buyersHint: string;
+  buyerName: string;
+  buyerN: (n: number) => string;
+  buyerOffer: string;
+  buyerCuts: string;
+  buyerCutsHint: string;
+  paysToday: string;
+  paysLater: string;
+  addBuyer: string;
+  removeBuyer: string;
   sharedTruck: string;
   sharedTruckHint: string;
   poolSize: string;
@@ -59,8 +67,17 @@ export interface UiText {
   inHand: string;
   trapGain: (trap: string, advertisedMore: string, lessInHand: string) => string;
   gainOver: (amount: string, other: string) => string;
-  localGood: (offer: string) => string;
-  localLow: (offer: string, askFor: string) => string;
+  localGood: (buyer: string, offer: string) => string;
+  localLow: (buyer: string, offer: string, askFor: string) => string;
+  paymentNote: string;
+  paysLaterWarning: (buyer: string) => string;
+  staleWinner: (days: number) => string;
+  vehicles: Record<VehicleType, string>;
+  truckHireNote: string;
+  busyTitle: string;
+  busyHint: string;
+  busyToggle: string;
+  waitingCharge: string;
   winsIf: (runner: string) => string;
   flipParams: Record<FlipParameter, string>;
   flipBelow: (v: string) => string;
@@ -101,6 +118,8 @@ export interface UiText {
   welcomeQuote: string;
   welcomeSteps: readonly [string, string, string];
   start: string;
+  chooseCrop: string;
+  chooseCropHint: string;
   tryDemo: string;
   stepNames: readonly [string, string, string];
   examples: string;
@@ -153,9 +172,17 @@ const en: UiText = {
   grade: "Quality / moisture",
   grades: { FAQ: "Good (FAQ)", AVERAGE: "Average / some moisture", BELOW_AVERAGE: "Below average" },
   gradeIsEstimate: "Your own estimate. Lower quality sells nearer the day's lowest price.",
-  localOffer: "Local buyer (adatiya) offer",
-  localOfferShort: "Adatiya offer",
-  localOfferHint: "₹ per quintal. We'll say whether to take it.",
+  buyersTitle: "Buyer offers",
+  buyersHint: "Prices traders, adatiyas, FPOs or ginners offered you at the farm gate.",
+  buyerName: "Name (optional)",
+  buyerN: (n) => `Buyer ${n}`,
+  buyerOffer: "Offer",
+  buyerCuts: "Cuts",
+  buyerCutsHint: "Hamali, weighing or bags the buyer still takes, ₹/qtl.",
+  paysToday: "Pays today",
+  paysLater: "Pays later",
+  addBuyer: "+ Add another buyer",
+  removeBuyer: "Remove buyer",
   sharedTruck: "Shared truck / FPO",
   sharedTruckHint: "Truck cost is split by quintals.",
   poolSize: "Total on the truck, including yours",
@@ -180,8 +207,17 @@ const en: UiText = {
   inHand: "in hand",
   trapGain: (trap, more, less) => `${trap} shows ${more}/qtl more, but pays ${less} less in hand.`,
   gainOver: (amount, other) => `${amount} more than ${other}.`,
-  localGood: (offer) => `Local offer ${offer}/qtl: take it, it beats every mandi.`,
-  localLow: (offer, ask) => `Local offer ${offer}/qtl is too low. Ask for at least ${ask}/qtl.`,
+  localGood: (buyer, offer) => `${buyer} at ${offer}/qtl: take it, it beats every mandi.`,
+  localLow: (buyer, offer, ask) => `${buyer} at ${offer}/qtl is too low. Ask for at least ${ask}/qtl.`,
+  paymentNote: "Payment terms vary by mandi and buyer. Confirm when you'll be paid before you sell.",
+  paysLaterWarning: (buyer) => `${buyer} pays later. Agree the date before you hand over the crop.`,
+  staleWinner: (days) => `This price is ${days} days old. Check today's rate before you travel.`,
+  vehicles: { tempo: "tempo", miniTruck: "mini truck", truck: "truck" },
+  truckHireNote: "Tempo and mini-truck rates move with this. We pick the cheapest vehicle for your load.",
+  busyTitle: "Busy mandis",
+  busyHint: "Expect an overnight queue? A driver waiting charge is added per vehicle.",
+  busyToggle: "Overnight queue",
+  waitingCharge: "Waiting charge per vehicle",
   winsIf: (runner) => `${runner} wins if`,
   flipParams: {
     vehicleRatePerKm: "truck hire is",
@@ -210,6 +246,8 @@ const en: UiText = {
     mandiCess: "Cess",
     hamali: "Hamali",
     freight: "Truck",
+    waiting: "Waiting",
+    buyerCuts: "Buyer's cuts",
   },
   bestNetLine: (name) => `${name} net`,
   axisNote: (from) => `Scale starts at ${from} so costs are visible.`,
@@ -238,6 +276,8 @@ const en: UiText = {
     "We compare every mandi after truck, hamali and commission",
     "Get the best place to sell and a message to share",
   ],
+  chooseCrop: "Choose your crop to begin",
+  chooseCropHint: "Tap your crop. The form opens with it already selected.",
   start: "Start →",
   tryDemo: "See an example",
   stepNames: ["Your crop", "Best place", "Costs & message"],
@@ -290,9 +330,17 @@ const hi: UiText = {
   grade: "गुणवत्ता / नमी",
   grades: { FAQ: "अच्छा (FAQ)", AVERAGE: "औसत / थोड़ी नमी", BELOW_AVERAGE: "औसत से कम" },
   gradeIsEstimate: "यह आपका अनुमान है। कम गुणवत्ता का भाव दिन के न्यूनतम भाव के पास होता है।",
-  localOffer: "स्थानीय व्यापारी (आढ़तिया) का भाव",
-  localOfferShort: "आढ़तिया भाव",
-  localOfferHint: "₹ प्रति क्विंटल। हम बताएँगे कि लेना ठीक है या नहीं।",
+  buyersTitle: "व्यापारियों के भाव",
+  buyersHint: "व्यापारी, आढ़तिया, FPO या जिनिंग वालों ने खेत पर जो भाव दिया।",
+  buyerName: "नाम (वैकल्पिक)",
+  buyerN: (n) => `व्यापारी ${n}`,
+  buyerOffer: "भाव",
+  buyerCuts: "कटौती",
+  buyerCutsHint: "हमाली, तौल या बोरी जो व्यापारी फिर भी काटता है, ₹/क्विंटल।",
+  paysToday: "आज भुगतान",
+  paysLater: "बाद में भुगतान",
+  addBuyer: "+ और व्यापारी जोड़ें",
+  removeBuyer: "व्यापारी हटाएँ",
   sharedTruck: "साझा ट्रक / FPO",
   sharedTruckHint: "ट्रक का खर्च क्विंटल के हिसाब से बँटता है।",
   poolSize: "ट्रक में कुल माल, आपका मिलाकर",
@@ -317,8 +365,17 @@ const hi: UiText = {
   inHand: "हाथ में",
   trapGain: (trap, more, less) => `${trap} में भाव ${more}/क्विंटल ज़्यादा दिखता है, पर हाथ में ${less} कम आता है।`,
   gainOver: (amount, other) => `${other} से ${amount} ज़्यादा।`,
-  localGood: (offer) => `स्थानीय ऑफ़र ${offer}/क्विंटल: ले लीजिए, यह हर मंडी से बेहतर है।`,
-  localLow: (offer, ask) => `स्थानीय ऑफ़र ${offer}/क्विंटल कम है। कम से कम ${ask}/क्विंटल माँगें।`,
+  localGood: (buyer, offer) => `${buyer}: ${offer}/क्विंटल — ले लीजिए, यह हर मंडी से बेहतर है।`,
+  localLow: (buyer, offer, ask) => `${buyer}: ${offer}/क्विंटल कम है। कम से कम ${ask}/क्विंटल माँगें।`,
+  paymentNote: "भुगतान की शर्तें हर मंडी और व्यापारी की अलग होती हैं। बेचने से पहले भुगतान की तारीख पक्की करें।",
+  paysLaterWarning: (buyer) => `${buyer} बाद में भुगतान करेगा। माल देने से पहले तारीख तय कर लें।`,
+  staleWinner: (days) => `यह भाव ${days} दिन पुराना है। जाने से पहले आज का भाव पता करें।`,
+  vehicles: { tempo: "टेम्पो", miniTruck: "छोटा ट्रक", truck: "ट्रक" },
+  truckHireNote: "टेम्पो और छोटे ट्रक का भाड़ा भी इसके साथ बदलता है। हम आपके माल के लिए सबसे सस्ती गाड़ी चुनते हैं।",
+  busyTitle: "भीड़ वाली मंडियाँ",
+  busyHint: "रात भर कतार की उम्मीद है? हर गाड़ी पर ड्राइवर का रुकने का खर्च जुड़ता है।",
+  busyToggle: "रात भर कतार",
+  waitingCharge: "हर गाड़ी का रुकने का खर्च",
   winsIf: (runner) => `${runner} बेहतर होगा अगर`,
   flipParams: {
     vehicleRatePerKm: "ट्रक भाड़ा",
@@ -347,6 +404,8 @@ const hi: UiText = {
     mandiCess: "सेस",
     hamali: "हमाली",
     freight: "ट्रक",
+    waiting: "रुकना",
+    buyerCuts: "व्यापारी कटौती",
   },
   bestNetLine: (name) => `${name} शुद्ध`,
   axisNote: (from) => `खर्च दिखें इसलिए पैमाना ${from} से शुरू होता है।`,
@@ -375,6 +434,8 @@ const hi: UiText = {
     "हम ट्रक, हमाली और कमीशन घटाकर हर मंडी की तुलना करेंगे",
     "सबसे अच्छी जगह और भेजने लायक संदेश पाइए",
   ],
+  chooseCrop: "शुरू करने के लिए अपनी फसल चुनें",
+  chooseCropHint: "अपनी फसल दबाएँ। फ़ॉर्म उसी फसल के साथ खुलेगा।",
   start: "शुरू करें →",
   tryDemo: "उदाहरण देखें",
   stepNames: ["आपकी फसल", "सबसे अच्छी जगह", "खर्च और संदेश"],
@@ -427,9 +488,17 @@ const mr: UiText = {
   grade: "दर्जा / ओलावा",
   grades: { FAQ: "चांगला (FAQ)", AVERAGE: "सरासरी / थोडा ओलावा", BELOW_AVERAGE: "सरासरीपेक्षा कमी" },
   gradeIsEstimate: "हा तुमचा अंदाज आहे. कमी दर्जाला दिवसाच्या किमान भावाजवळ भाव मिळतो.",
-  localOffer: "स्थानिक व्यापारी (अडत्या) भाव",
-  localOfferShort: "अडत्याचा भाव",
-  localOfferHint: "₹ प्रति क्विंटल. घ्यावा की नाही ते आम्ही सांगू.",
+  buyersTitle: "व्यापाऱ्यांचे भाव",
+  buyersHint: "व्यापारी, अडत्या, FPO किंवा जिनिंगवाल्यांनी शेतावर दिलेला भाव.",
+  buyerName: "नाव (ऐच्छिक)",
+  buyerN: (n) => `व्यापारी ${n}`,
+  buyerOffer: "भाव",
+  buyerCuts: "कपात",
+  buyerCutsHint: "हमाली, वजन किंवा पोती जी व्यापारी तरीही कापतो, ₹/क्विंटल.",
+  paysToday: "आज पैसे",
+  paysLater: "नंतर पैसे",
+  addBuyer: "+ आणखी व्यापारी जोडा",
+  removeBuyer: "व्यापारी काढा",
   sharedTruck: "शेअर ट्रक / FPO",
   sharedTruckHint: "ट्रकचा खर्च क्विंटलप्रमाणे वाटला जातो.",
   poolSize: "ट्रकमधील एकूण माल, तुमच्यासह",
@@ -454,8 +523,17 @@ const mr: UiText = {
   inHand: "हातात",
   trapGain: (trap, more, less) => `${trap} येथे भाव ${more}/क्विंटल जास्त दिसतो, पण हातात ${less} कमी येतात.`,
   gainOver: (amount, other) => `${other} पेक्षा ${amount} जास्त.`,
-  localGood: (offer) => `स्थानिक ऑफर ${offer}/क्विंटल: घ्या, ती प्रत्येक बाजारापेक्षा चांगली आहे.`,
-  localLow: (offer, ask) => `स्थानिक ऑफर ${offer}/क्विंटल कमी आहे. किमान ${ask}/क्विंटल मागा.`,
+  localGood: (buyer, offer) => `${buyer}: ${offer}/क्विंटल — घ्या, ती प्रत्येक बाजारापेक्षा चांगली आहे.`,
+  localLow: (buyer, offer, ask) => `${buyer}: ${offer}/क्विंटल कमी आहे. किमान ${ask}/क्विंटल मागा.`,
+  paymentNote: "पैसे मिळण्याच्या अटी प्रत्येक बाजार आणि व्यापाऱ्यानुसार वेगळ्या असतात. विकण्यापूर्वी पैसे कधी मिळतील ते पक्के करा.",
+  paysLaterWarning: (buyer) => `${buyer} नंतर पैसे देईल. माल देण्यापूर्वी तारीख ठरवा.`,
+  staleWinner: (days) => `हा भाव ${days} दिवस जुना आहे. जाण्यापूर्वी आजचा भाव तपासा.`,
+  vehicles: { tempo: "टेम्पो", miniTruck: "छोटा ट्रक", truck: "ट्रक" },
+  truckHireNote: "टेम्पो आणि छोट्या ट्रकचे भाडेही यासोबत बदलते. तुमच्या मालासाठी सर्वात स्वस्त गाडी आम्ही निवडतो.",
+  busyTitle: "गर्दीचे बाजार",
+  busyHint: "रात्रभर रांग अपेक्षित आहे? प्रत्येक गाडीवर ड्रायव्हरचा थांबण्याचा खर्च जोडला जातो.",
+  busyToggle: "रात्रभर रांग",
+  waitingCharge: "प्रत्येक गाडीचा थांबण्याचा खर्च",
   winsIf: (runner) => `${runner} तेव्हा फायदेशीर जेव्हा`,
   flipParams: {
     vehicleRatePerKm: "ट्रक भाडे",
@@ -484,6 +562,8 @@ const mr: UiText = {
     mandiCess: "सेस",
     hamali: "हमाली",
     freight: "ट्रक",
+    waiting: "थांबणे",
+    buyerCuts: "व्यापारी कपात",
   },
   bestNetLine: (name) => `${name} निव्वळ`,
   axisNote: (from) => `खर्च दिसावा म्हणून मापन ${from} पासून सुरू होते.`,
@@ -512,6 +592,8 @@ const mr: UiText = {
     "ट्रक, हमाली आणि अडत वजा करून आम्ही प्रत्येक बाजाराची तुलना करू",
     "सर्वोत्तम ठिकाण आणि पाठवण्यासाठी तयार संदेश मिळवा",
   ],
+  chooseCrop: "सुरू करण्यासाठी तुमचे पीक निवडा",
+  chooseCropHint: "तुमचे पीक दाबा. फॉर्म तेच पीक निवडून उघडेल.",
   start: "सुरू करा →",
   tryDemo: "उदाहरण पाहा",
   stepNames: ["तुमचे पीक", "सर्वोत्तम ठिकाण", "खर्च आणि संदेश"],

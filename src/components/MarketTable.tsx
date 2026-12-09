@@ -2,7 +2,7 @@ import type { FreshnessInfo } from "@/data/freshness";
 import type { Verdict } from "@/engine/types";
 import { formatRupees } from "@/lib/format";
 import type { UiText } from "./i18n";
-import { optionName } from "./labels";
+import { optionName, vehiclePlanText } from "./labels";
 
 interface Props {
   t: UiText;
@@ -48,6 +48,12 @@ export function MarketTable({ t, verdict, distances, freshness, showVerdict = fa
                 </span>
                 <span className="block text-xs font-normal text-sage">
                   {distances[o.optionId] !== undefined ? `${distances[o.optionId]} ${t.km}` : ""}
+                  {o.freight ? ` · 🚚 ${vehiclePlanText(o.freight.plan, t)}` : ""}
+                  {o.payment ? (
+                    <span className={`ml-1 font-semibold ${o.payment === "later" ? "text-terracotta-ink" : "text-forest"}`}>
+                      {o.payment === "later" ? `⏳ ${t.paysLater}` : `💵 ${t.paysToday}`}
+                    </span>
+                  ) : null}
                   {trap ? <span className="ml-1 font-bold text-terracotta-ink">· {t.trapTag}</span> : null}
                   {fresh && fresh.level !== "FRESH" ? <span className="ml-1 font-semibold text-terracotta-ink">· {t.freshness[fresh.level]}</span> : null}
                 </span>

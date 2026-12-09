@@ -22,6 +22,7 @@ const RANGES = {
   tripFixedCost: { min: 0, max: 5000, step: 100 },
   vehicleCapacityQtl: { min: 20, max: 250, step: 5 },
   transitShrinkagePct: { min: 0, max: 8, step: 0.25 },
+  waitingCharge: { min: 0, max: 3000, step: 100 },
 } as const satisfies Record<string, Range>;
 
 interface SliderProps {
@@ -91,9 +92,15 @@ interface Props {
   verdict?: Verdict;
   onChange: (patch: Partial<CostAssumptions>) => void;
   onReset: () => void;
+  /** Mandis in the comparison, for the "busy mandi" toggles. */
+  mandis: readonly { id: string; label: string }[];
+  busyIds: readonly string[];
+  waitingCharge: number;
+  onBusyChange: (ids: string[]) => void;
+  onWaitingChange: (charge: number) => void;
 }
 
-export function CostCard({ t, costs, defaults, verdict, onChange, onReset }: Props) {
+export function CostCard({ t, costs, defaults, verdict, onChange, onReset, mandis, busyIds, waitingCharge, onBusyChange, onWaitingChange }: Props) {
   const runner = verdict?.runnerUp;
   const flipFor = (p: FlipPoint["parameter"], offset = 0) => {
     const f = verdict?.flipPoints.find((x) => x.parameter === p && x.kind === "continuous");
@@ -123,6 +130,7 @@ export function CostCard({ t, costs, defaults, verdict, onChange, onReset }: Pro
           id="cost-truck"
           label={t.truckHire}
           valueText={`₹${formatNumber(costs.vehicleRatePerKm)}/${t.km}`}
+          note={t.truckHireNote}
           value={costs.vehicleRatePerKm}
           range={RANGES.vehicleRatePerKm}
           changed={costs.vehicleRatePerKm !== defaults.vehicleRatePerKm}
@@ -197,6 +205,46 @@ export function CostCard({ t, costs, defaults, verdict, onChange, onReset }: Pro
           />
         </div>
       </details>
+
+      {mandis.length ? (
+        <div className="mt-3 rounded-2xl border border-line p-3">
+          <p className="font-semibold">⏱️ {t.busyTitle}</p>
+          <p className="text-xs text-sage">{t.busyHint}</p>
+          <ul className="mt-2 flex flex-col gap-1">
+            {mandis.map((m) => {
+              const on = busyIds.includes(m.id);
+              return (
+                <li key={m.id}>
+                  <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl px-2 hover:bg-parchment">
+                    <span className="font-medium">{m.label}</span>
+                    <span className="flex items-center gap-2 text-sm text-sage">
+                      {t.busyToggle}
+                      <input
+                        type="checkbox"
+                        className="size-6 accent-terracotta"
+                        checked={on}
+                        onChange={(e) => onBusyChange(e.target.checked ? [...busyIds, m.id] : busyIds.filter((id) => id !== m.id))}
+                      />
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          {busyIds.length ? (
+            <Slider
+              id="cost-waiting"
+              label={t.waitingCharge}
+              valueText={`₹${formatNumber(waitingCharge)}`}
+              value={waitingCharge}
+              range={RANGES.waitingCharge}
+              changed={waitingCharge !== 800}
+              onChange={onWaitingChange}
+              flipNearLabel={t.flipNear}
+            />
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

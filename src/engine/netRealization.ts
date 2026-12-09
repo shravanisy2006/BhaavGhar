@@ -1,13 +1,11 @@
-import type { DecisionInput } from "@/schemas/domain";
+import { DEFAULT_WAITING_CHARGE_PER_VEHICLE, type DecisionInput } from "@/schemas/domain";
 import { computeFreight } from "./freight";
 import { gradeAdjustedPrice } from "./grade";
 import { LOCAL_OPTION_ID, type MarketOption, type OptionResult } from "./types";
 
 /** The inputs that affect an option's take-home. */
-export type PricingInput = Pick<
-  DecisionInput,
-  "quantityQtl" | "qualityGrade" | "sharedTruckPoolQtl" | "costs"
->;
+export type PricingInput = Pick<DecisionInput, "quantityQtl" | "qualityGrade" | "sharedTruckPoolQtl" | "costs"> &
+  Partial<Pick<DecisionInput, "fitVehicle" | "waitingChargePerVehicle">>;
 
 /**
  * Estimated take-home for one selling option.
@@ -18,7 +16,7 @@ export type PricingInput = Pick<
  *   take-home     = gross − commission% − cess% (both on gross)
  *                   − hamali × quantity − farmer's share of freight
  *
- * Local buyer (farm-gate offer): take-home = offer × quantity. The offer
+ * Farm-gate buyer: take-home = (offer − buyer's cuts) × quantity. The offer
  * already reflects the buyer's view of quality, and the buyer collects.
  *
  * Per-quintal figures are per quintal loaded at the farm, so that
@@ -30,9 +28,10 @@ export function computeOption(option: MarketOption, input: PricingInput): Option
 
   if (option.kind === "local") {
     const offer = option.offerPerQtl;
+    const cuts = option.deductionPerQtl ?? 0;
     return {
-      optionId: LOCAL_OPTION_ID,
-      label: "Local buyer offer",
+      optionId: option.id ?? LOCAL_OPTION_ID,
+      label: option.label ?? "Local buyer offer",
       kind: "local",
       headlinePerQtl: offer,
       gradeAdjustedPerQtl: offer,
@@ -43,10 +42,13 @@ export function computeOption(option: MarketOption, input: PricingInput): Option
         mandiCess: 0,
         hamali: 0,
         freight: 0,
+        waiting: 0,
+        buyerCuts: cuts,
       },
-      totalDeductionsPerQtl: 0,
-      netPerQtl: offer,
-      totalTakeHome: offer * qty,
+      totalDeductionsPerQtl: cuts,
+      netPerQtl: offer - cuts,
+      totalTakeHome: (offer - cuts) * qty,
+      payment: option.payment ?? "today",
     };
   }
 
@@ -66,7 +68,11 @@ export function computeOption(option: MarketOption, input: PricingInput): Option
     ownQtl: qty,
     poolQtl: input.sharedTruckPoolQtl,
     costs,
+    fitVehicle: input.fitVehicle ?? false,
+    waitingPerVehicle: option.busy ? (input.waitingChargePerVehicle ?? DEFAULT_WAITING_CHARGE_PER_VEHICLE) : 0,
   });
+  // The waiting charge is part of the trip bill but shown as its own cost.
+  const waitingShare = freight.waitingCharge * (qty / freight.loadQtl);
 
   const totalTakeHome = gross - commission - cess - hamali - freight.farmerShare;
 
@@ -76,7 +82,9 @@ export function computeOption(option: MarketOption, input: PricingInput): Option
     commission: commission / qty,
     mandiCess: cess / qty,
     hamali: costs.hamaliPerQtl,
-    freight: freight.perQtl,
+    freight: (freight.farmerShare - waitingShare) / qty,
+    waiting: waitingShare / qty,
+    buyerCuts: 0,
   };
   const totalDeductionsPerQtl = Object.values(deductionsPerQtl).reduce((a, b) => a + b, 0);
 

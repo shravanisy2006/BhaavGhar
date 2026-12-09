@@ -1,11 +1,30 @@
-import type { Commodity, MarketQuote } from "@/schemas/domain";
+import type { Commodity, MarketQuote, PaymentTerm } from "@/schemas/domain";
 
-/** A place the farmer could sell: a mandi at some distance, or a farm-gate local offer. */
+/** A place the farmer could sell: a mandi at some distance, or a farm-gate buyer offer. */
 export type MarketOption =
-  | { readonly kind: "mandi"; readonly quote: MarketQuote; readonly distanceKm: number }
-  | { readonly kind: "local"; readonly offerPerQtl: number };
+  | { readonly kind: "mandi"; readonly quote: MarketQuote; readonly distanceKm: number; readonly busy?: boolean }
+  | {
+      readonly kind: "local";
+      readonly offerPerQtl: number;
+      /** Defaults to LOCAL_OPTION_ID (the single "local offer" field). */
+      readonly id?: string;
+      readonly label?: string;
+      /** What the buyer still cuts per quintal (hamali, weighing, bags). */
+      readonly deductionPerQtl?: number;
+      readonly payment?: PaymentTerm;
+    };
 
 export const LOCAL_OPTION_ID = "local-buyer";
+
+export type VehicleType = "tempo" | "miniTruck" | "truck";
+
+/** Vehicles hired for one trip: e.g. 1 truck + 1 tempo. */
+export interface VehicleLine {
+  readonly type: VehicleType;
+  readonly count: number;
+  readonly capacityQtl: number;
+  readonly costPerTrip: number;
+}
 
 /** How the farmer's share of the transport bill was worked out. */
 export interface FreightBreakdown {
@@ -13,7 +32,12 @@ export interface FreightBreakdown {
   /** Quintals on the vehicle(s): the pooled lot, or the farmer's own lot. */
   readonly loadQtl: number;
   readonly vehicles: number;
+  /** Which vehicles carry the load (one line per vehicle type used). */
+  readonly plan: readonly VehicleLine[];
+  /** Cost of one trip of the largest vehicle used (kept for display and flip context). */
   readonly costPerVehicleTrip: number;
+  /** Driver waiting charge included in totalTripCost (busy mandi), all vehicles. */
+  readonly waitingCharge: number;
   readonly totalTripCost: number;
   /** The farmer's share of the trip cost, proportional to their quintals. */
   readonly farmerShare: number;
@@ -34,6 +58,10 @@ export interface DeductionsPerQtl {
   readonly mandiCess: number;
   readonly hamali: number;
   readonly freight: number;
+  /** Driver waiting charge at a busy mandi (overnight queue). */
+  readonly waiting: number;
+  /** What a farm-gate buyer still cuts (hamali, weighing, bags). */
+  readonly buyerCuts: number;
 }
 
 export interface OptionResult {
@@ -53,6 +81,8 @@ export interface OptionResult {
   /** Provenance of the reference price (mandi options only). */
   readonly quote?: MarketQuote;
   readonly freight?: FreightBreakdown;
+  /** When a buyer said they pay (buyer offers only). A label: it does not change the maths. */
+  readonly payment?: PaymentTerm;
 }
 
 /** An option with a higher headline price than the winner that still pays less. */
@@ -67,12 +97,16 @@ export interface Trap {
   readonly netShortfallTotal: number;
 }
 
+/** The best farm-gate offer checked against the best mandi. */
 export interface LocalOfferCheck {
+  readonly buyerId: string;
+  readonly buyerLabel: string;
   readonly offerPerQtl: number;
+  readonly deductionPerQtl: number;
   readonly bestMandiId: string;
   readonly bestMandiLabel: string;
   readonly bestMandiNetPerQtl: number;
-  /** A local offer at or above this ₹/qtl matches the best mandi. */
+  /** An offer at or above this ₹/qtl (with the same cuts) matches the best mandi. */
   readonly breakEvenOfferPerQtl: number;
   readonly isOfferBetter: boolean;
   /** Offer total minus best-mandi total (negative = the offer pays less). */

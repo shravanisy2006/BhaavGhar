@@ -87,6 +87,40 @@ export const CostAssumptionsSchema = z
   .strict();
 export type CostAssumptions = z.infer<typeof CostAssumptionsSchema>;
 
+// ---------- Buyer offers ----------
+
+export const PAYMENT_TERMS = ["today", "later"] as const;
+export const PaymentTermSchema = z.enum(PAYMENT_TERMS);
+export type PaymentTerm = z.infer<typeof PaymentTermSchema>;
+
+/**
+ * A buyer's name as the farmer typed it. Letters (any script), digits, spaces and
+ * . ' & - only: it is shown in the UI and can reach the AI explainer, so nothing
+ * that could carry markup or instructions gets through.
+ */
+export const BuyerNameSchema = z
+  .string()
+  .trim()
+  .max(40)
+  .regex(/^[\p{L}\p{M}\p{N} .'&-]*$/u, "letters, numbers and spaces only");
+
+/** A farm-gate offer from a trader, adatiya, FPO or ginner. */
+export const BuyerOfferSchema = z
+  .object({
+    name: BuyerNameSchema.default(""),
+    offerPerQtl: z.number().finite().positive().max(1_000_000),
+    /** What the buyer still cuts per quintal (hamali, weighing, bags). */
+    deductionPerQtl: z.number().finite().min(0).max(100_000).default(0),
+    /** When the farmer gets paid, as the buyer said. A label only: it does not change the maths. */
+    payment: PaymentTermSchema.default("today"),
+  })
+  .strict()
+  .refine((b) => b.deductionPerQtl < b.offerPerQtl, { message: "deductions must be less than the offer", path: ["deductionPerQtl"] });
+export type BuyerOffer = z.infer<typeof BuyerOfferSchema>;
+
+/** Driver waiting / detention charge per vehicle when a mandi has an overnight queue. */
+export const DEFAULT_WAITING_CHARGE_PER_VEHICLE = 800;
+
 // ---------- Decision request ----------
 
 export const DecisionInputSchema = z
@@ -102,6 +136,13 @@ export const DecisionInputSchema = z
     /** Optional total pooled lot (including this farmer's own quantity) for a shared truck. */
     sharedTruckPoolQtl: z.number().finite().positive().max(10_000).optional(),
     costs: CostAssumptionsSchema,
+    /** Several farm-gate offers to compare against the mandis. */
+    buyerOffers: z.array(BuyerOfferSchema).max(5).optional(),
+    /** Pick the cheapest tempo / mini-truck / truck mix for the load instead of always one truck size. */
+    fitVehicle: z.boolean().default(false),
+    /** Mandis the farmer expects an overnight queue at. */
+    busyMandiIds: z.array(Slug).max(10).optional(),
+    waitingChargePerVehicle: z.number().finite().min(0).max(10_000).optional(),
   })
   .strict()
   .refine((d) => d.sharedTruckPoolQtl === undefined || d.sharedTruckPoolQtl >= d.quantityQtl, {

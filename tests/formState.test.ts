@@ -10,8 +10,9 @@ const base: FormState = formFromScenario(DEFAULT_SCENARIO);
 describe("applyIntent: voice/text → form", () => {
   it("fills every field the sentence gave, immediately", async () => {
     const parsed = await parseIntent("50 quintal soybean from Latur, local offer 4150");
-    const form = applyIntent({ ...base, quantity: "", offer: "" }, parsed);
-    expect(form).toMatchObject({ commodity: "soybean", quantity: "50", originId: "latur", offer: "4150" });
+    const form = applyIntent({ ...base, quantity: "", buyers: [] }, parsed);
+    expect(form).toMatchObject({ commodity: "soybean", quantity: "50", originId: "latur" });
+    expect(form.buyers).toEqual([{ name: "", offer: "4150", cuts: "", payment: "today" }]);
   });
 
   it("keeps fields the sentence did not mention", async () => {
@@ -44,12 +45,25 @@ describe("toDecisionInput", () => {
   it("produces a valid engine input, leaving optional fields out when unset", () => {
     const input = toDecisionInput(base, defaultCosts("soybean"));
     expect(DecisionInputSchema.safeParse(input).success).toBe(true);
-    expect(input).not.toHaveProperty("localBuyerOfferPerQtl");
+    expect(input).not.toHaveProperty("buyerOffers");
     expect(input).not.toHaveProperty("sharedTruckPoolQtl");
+    expect(input).not.toHaveProperty("busyMandiIds");
+    expect(input.fitVehicle).toBe(true);
   });
 
   it("accepts Indian digit grouping in typed numbers", () => {
-    expect(toDecisionInput({ ...base, offer: "4,150" }, defaultCosts("soybean")).localBuyerOfferPerQtl).toBe(4150);
+    const buyers = [{ name: "Shree", offer: "4,150", cuts: "", payment: "today" as const }];
+    expect(toDecisionInput({ ...base, buyers }, defaultCosts("soybean")).buyerOffers).toEqual([
+      { name: "Shree", offerPerQtl: 4150, deductionPerQtl: 0, payment: "today" },
+    ]);
+  });
+
+  it("ignores buyer rows without a price, and sends busy mandis with their waiting charge", () => {
+    const form = { ...base, buyers: [{ name: "Empty", offer: " ", cuts: "", payment: "later" as const }], busyMandiIds: ["latur-apmc"] };
+    const input = toDecisionInput(form, defaultCosts("soybean"));
+    expect(input).not.toHaveProperty("buyerOffers");
+    expect(input).toMatchObject({ busyMandiIds: ["latur-apmc"], waitingChargePerVehicle: 800 });
+    expect(DecisionInputSchema.safeParse(input).success).toBe(true);
   });
 
   it("lets the schema reject bad typed values", () => {

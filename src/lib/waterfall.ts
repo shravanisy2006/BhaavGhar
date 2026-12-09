@@ -14,6 +14,8 @@ export interface WaterfallStep {
 
 /** Largest deduction first, so the cost that matters most is read first. */
 const DEDUCTION_ORDER: readonly (keyof DeductionsPerQtl)[] = [
+  "waiting",
+  "buyerCuts",
   "freight",
   "gradeAdjustment",
   "commission",

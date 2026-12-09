@@ -52,6 +52,7 @@ export function decide(
   const input = DecisionInputSchema.parse(rawInput);
 
   const options: MarketOption[] = [];
+  const busy = new Set(input.busyMandiIds ?? []);
   const excluded: { mandiId: string; reason: ExclusionReason }[] = [];
 
   for (const raw of quotes) {
@@ -65,12 +66,22 @@ export function decide(
       excluded.push({ mandiId: quote.mandiId, reason: "NO_DISTANCE" });
       continue;
     }
-    options.push({ kind: "mandi", quote, distanceKm });
+    options.push({ kind: "mandi", quote, distanceKm, busy: busy.has(quote.mandiId) });
   }
 
   if (input.localBuyerOfferPerQtl !== undefined) {
     options.push({ kind: "local", offerPerQtl: input.localBuyerOfferPerQtl });
   }
+  (input.buyerOffers ?? []).forEach((b, i) => {
+    options.push({
+      kind: "local",
+      id: `buyer-${i + 1}`,
+      label: b.name || `Buyer ${i + 1}`,
+      offerPerQtl: b.offerPerQtl,
+      deductionPerQtl: b.deductionPerQtl,
+      payment: b.payment,
+    });
+  });
 
   const evaluated = options.map((option) => ({ option, result: computeOption(option, input) }));
   evaluated.sort(compareEvaluated);
@@ -94,19 +105,23 @@ export function decide(
       netShortfallTotal: winner.totalTakeHome - r.totalTakeHome,
     }));
 
+  // Check the best farm-gate offer against the best mandi.
   let localOfferCheck: LocalOfferCheck | undefined;
   const bestMandi = ranked.find((r) => r.kind === "mandi");
-  if (input.localBuyerOfferPerQtl !== undefined && bestMandi) {
-    const offer = input.localBuyerOfferPerQtl;
-    const offerTotal = offer * input.quantityQtl;
+  const bestBuyer = ranked.find((r) => r.kind === "local");
+  if (bestBuyer && bestMandi) {
+    const cuts = bestBuyer.deductionsPerQtl.buyerCuts;
     localOfferCheck = {
-      offerPerQtl: offer,
+      buyerId: bestBuyer.optionId,
+      buyerLabel: bestBuyer.label,
+      offerPerQtl: bestBuyer.headlinePerQtl,
+      deductionPerQtl: cuts,
       bestMandiId: bestMandi.optionId,
       bestMandiLabel: bestMandi.label,
       bestMandiNetPerQtl: bestMandi.netPerQtl,
-      breakEvenOfferPerQtl: bestMandi.netPerQtl,
-      isOfferBetter: offerTotal > bestMandi.totalTakeHome + TIE_TOLERANCE,
-      differenceTotal: offerTotal - bestMandi.totalTakeHome,
+      breakEvenOfferPerQtl: bestMandi.netPerQtl + cuts,
+      isOfferBetter: bestBuyer.totalTakeHome > bestMandi.totalTakeHome + TIE_TOLERANCE,
+      differenceTotal: bestBuyer.totalTakeHome - bestMandi.totalTakeHome,
     };
   }
 

@@ -32,6 +32,13 @@ It turns a price list into **one clear, defensible decision**:
   loss. The verdict updates instantly.
 - **Grade adjustment:** good, average/moist or below-average lots are priced within the
   day's min–modal band, clearly marked as the farmer's own estimate.
+- **Vehicle fit:** small lots go in a tempo or mini truck instead of a half-empty truck; big
+  lots mix a truck with a smaller vehicle. The cheapest mix is picked and shown ("1 truck + 1 tempo").
+- **Several buyer offers:** up to three farm-gate offers (trader, adatiya, FPO, ginner), each with
+  the buyer's own cuts (hamali, weighing, bags) and a **pays today / pays later** tag. The verdict
+  says the minimum to ask for, cuts included, and warns before a "pays later" deal.
+- **Busy mandi:** mark a mandi as "overnight queue" to add a driver waiting charge per vehicle.
+- **Stale-price warning:** if the winning price is more than 2 days old, the verdict card says so in bold.
 - **Voice or text, in English, हिंदी or मराठी**, with confirmation chips before anything is computed.
 - **WhatsApp share card:** a plain-text summary with the date stamp and estimate disclaimer.
 
@@ -58,7 +65,7 @@ template explanations). To enable Gemini, set `GEMINI_API_KEY` in `.env.local`.
 
 ## 3-minute demo script
 
-1. **Start page.** The saying sets the problem: *"The mandi tells you the price. Only the full account tells you the profit."* Tap **Start**.
+1. **Start page.** The farmer walks his row, picks, moves on. The saying sets the problem: *"The mandi tells you the price. Only the full account tells you the profit."* Tap the **soybean** card (or **Start**).
 2. **Your crop.** Pick **soybean** from the crop pictures, tap **50** quintals, choose **Ausa**. The **live calculation** on the side already shows every mandi: reference price − costs = your net.
 3. **Voice / Hindi.** In *Say it or type it*, say *"मेरे पास ५० क्विंटल सोयाबीन है, औसा से, व्यापारी का भाव 4150 है"*: the fields fill in and the app switches to Hindi.
 4. **Show best place to sell.** **Latur APMC, ≈ ₹4,234/qtl.** Pune shows ₹200/qtl more but pays **₹2,749 less**, flagged as a trap. One flip line: Pune wins only below **₹31.1/km** truck hire.
@@ -103,7 +110,7 @@ src/
   lib/          Env validation, HTTP helpers, rate limit, formatting, form state, scenarios, waterfall + flip-gauge helpers
   app/          Next.js page + API routes (parse, decide, market, health)
   components/   Mobile-first UI and animations; renders engine output, never computes rupees itself
-tests/          175 Vitest unit tests (engine, data, AI, API routes, helpers)
+tests/          189 Vitest unit tests (engine, data, AI, API routes, helpers)
 ```
 
 The engine is plain TypeScript, so the **same code** runs in the browser (instant sliders) and
@@ -121,18 +128,37 @@ For each mandi (the farmer takes the lot to market):
 grade price  = min + position × (modal − min)        FAQ 1.0 · Average 0.6 · Below avg 0.25
 sold qty     = quantity × (1 − transit shrinkage %)
 gross        = grade price × sold qty
-freight      = vehicles × (trip fixed cost + ₹/km × distance) × (your qtl ÷ load on truck)
-take-home    = gross − commission % − cess % − hamali × quantity − freight
+freight      = cheapest vehicle mix × (trip fee + ₹/km × distance) × (your qtl ÷ load on board)
+waiting      = vehicles × waiting charge × (your qtl ÷ load)       only at a mandi marked busy
+take-home    = gross − commission % − cess % − hamali × quantity − freight − waiting
 ```
 
-A local buyer's offer is offer × quantity (farm gate, the buyer collects).
+Vehicles (priced from the truck sliders, so one slider moves all of them):
+
+| Vehicle | Capacity | ₹/km | Trip fee |
+|---|---|---|---|
+| Tempo / pickup | 15 qtl | 45% of truck | 50% of truck |
+| Mini truck | 40 qtl | 65% of truck | 75% of truck |
+| Truck | truck capacity slider (100 qtl) | truck slider | trip fee slider |
+
+The cheapest of "one vehicle type only" and "full trucks + one smaller type for the rest" is
+used. With vehicle fit off (the engine's default for API callers), every load goes by truck,
+exactly as before.
+
+A buyer offer is (offer − buyer's cuts) × quantity, with no freight: the buyer collects.
+
+```
+
+```
 
 Per-quintal deductions are itemized so that **headline − deductions = net** holds exactly,
 which the tests check for every grade. Ties are broken deterministically (nearer, then by id).
 
 **Flip points.** For the winner and the runner-up, the engine finds the value of each input
-at which the runner-up would overtake, holding everything else fixed. Take-home is linear in
-every cost assumption, so those thresholds are solved exactly. Lot size and shared-truck
+at which the runner-up would overtake, holding everything else fixed. Take-home is piecewise
+linear in each cost (with a kink where a cheaper vehicle mix takes over), so the range is
+sampled and the crossing nearest the current value is narrowed down by bisection: exact for
+straight-line cases, and checked by recomputing both sides in the tests. Lot size and shared-truck
 size change the number of vehicles (a step function), so they are scanned in whole quintals.
 
 ## Market data
@@ -182,8 +208,11 @@ Serif display headings, tabular numbers.
 
 **Flow: one start page, then three short steps** (in the URL hash, so the phone's back button works):
 
-0. **Start page:** what BhaavGhar is for, an original saying in the farmer's language, the five
-   crops as pictures, three-step explainer, **Start**, and one-tap examples.
+0. **Start page:** what BhaavGhar is for, an original saying in the farmer's language, and an
+   **animated field scene**: a farmer walks along a cotton row, bends to pick a boll and drops
+   it in his basket (`FarmerScene.tsx`, pure CSS, a still pose under reduced motion). Below it,
+   **five big crop cards**: tapping one opens the details page with that crop already selected.
+   Plus **Start**, a three-step explainer and one-tap examples.
 1. **Your crop:** *Say it or type it* (voice or text fills the real fields), then crop
    **picture cards**, quantity (quintals, with 10 / 25 / 50 / 100 shortcuts) and selling from.
    Quality, adatiya offer and shared truck sit behind *Optional* pills. A **live calculation**
@@ -195,7 +224,7 @@ Serif display headings, tabular numbers.
    breakdown, and beside it the **ready-made message** with reference data kept apart from
    the estimate, WhatsApp and Copy. A live badge shows the answer as costs change.
 
-Crop pictures and the background scene are original SVG illustrations drawn for this project.
+The farmer animation, crop pictures and background scene are original SVG illustrations drawn for this project.
 
 **Background.** An original, hand-built SVG scene of farmers harvesting a field
 (`HarvestBackdrop`), at about 9% visual weight, faded into the canvas with a radial vignette, so
@@ -224,7 +253,7 @@ Accessibility: large touch targets, labelled controls, radio-group semantics for
 | Area | Measure |
 |---|---|
 | Secrets | Read server-side only (`src/lib/env.ts`, `server-only`), validated with Zod; error messages name the variable, never its value. `.env*` is git- and docker-ignored. |
-| Input validation | Every API body and query is validated with strict Zod schemas; unknown fields are rejected. The engine re-validates its own input. |
+| Input validation | Every API body and query is validated with strict Zod schemas; unknown fields are rejected. The engine re-validates its own input. Buyer names allow only letters (any script), digits, spaces and `. ' & -`, max 40 characters, because they can reach the AI explainer. |
 | Request limits | Bodies are capped at 8 KB **while streaming** (even without Content-Length); per-client rate limits on every API route. |
 | Error handling | Responses carry an error code and field names only: no stack traces, no echoed values. |
 | Prompt injection | Sanitized, delimited user text; strict output schemas; number guard; rules fallback. |
@@ -240,7 +269,7 @@ npm run check          # typecheck (strict) + ESLint + all unit tests
 npm run test:coverage  # coverage report
 ```
 
-- **175 unit tests**, about 99% line coverage of `engine`, `data`, `ai`, `lib` and `schemas`.
+- **189 unit tests**, about 99% line coverage of `engine`, `data`, `ai`, `lib` and `schemas`.
 - **Engine:** hand-worked rupee calculations, the deduction identity for every grade, flip points
   verified by recomputing both sides, pooling, ties, purity.
 - **Demo scenarios and scenario pills are locked by tests**, so a data edit cannot silently break the demo.
@@ -295,6 +324,9 @@ Without the secret, the app still runs in rules-only mode.
 
 ## Assumptions and limitations
 
+- **Payment timing is a label** the farmer sets from what the buyer said; it does not change
+  the maths, and the app reminds farmers that terms vary by mandi and buyer.
+- **Vehicle sizes and rate factors are typical assumptions**, scaled from the truck sliders.
 - **Snapshot prices are illustrative demo data** in the Agmarknet format, not official records.
   Live mode uses the real data.gov.in feed, but was developed against its documented format
   without a live key, so verify it with your own key.

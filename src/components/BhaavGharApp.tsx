@@ -125,6 +125,17 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
     [go],
   );
 
+  // A crop card on the start page opens the details page with that crop selected.
+  const pickCrop = useCallback(
+    (commodity: Commodity) => {
+      setForm((f) => ({ ...f, commodity }));
+      setCosts(defaultCosts(commodity));
+      setScenarioId(undefined);
+      go("details");
+    },
+    [go],
+  );
+
   // A spoken or typed sentence updates the real form fields straight away.
   const applyParsed = useCallback(
     (r: IntentResult) => {
@@ -197,7 +208,14 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
       <>
         <HarvestBackdrop sceneIndex={0} strong />
         <div lang={language}>
-          <WelcomeScreen t={t} language={language} onLanguage={setLanguage} onStart={() => go("details")} onExample={applyScenario} />
+          <WelcomeScreen
+            t={t}
+            language={language}
+            onLanguage={setLanguage}
+            onStart={() => go("details")}
+            onPickCrop={pickCrop}
+            onExample={applyScenario}
+          />
         </div>
       </>
     );
@@ -241,9 +259,10 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
         {shown === "result" && verdict ? (
           <>
             <div className="grid gap-5 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:items-start">
-              <VerdictHero t={t} verdict={verdict} distances={distances} />
+              <VerdictHero t={t} verdict={verdict} distances={distances} freshness={freshness} />
               <Panel title={t.howCompare}>
                 <MarketTable t={t} verdict={verdict} distances={distances} freshness={freshness} showVerdict />
+                <p className="mt-3 text-xs text-sage">💵 {t.paymentNote}</p>
               </Panel>
             </div>
             <ActionBar>
@@ -282,6 +301,11 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
                     setScenarioId(undefined);
                   }}
                   onReset={() => setCosts(defaultCosts(form.commodity))}
+                  mandis={(market?.quotes ?? []).map((q) => ({ id: q.mandiId, label: q.mandiName }))}
+                  busyIds={form.busyMandiIds}
+                  waitingCharge={form.waitingCharge}
+                  onBusyChange={(busyMandiIds) => patchForm({ busyMandiIds })}
+                  onWaitingChange={(waitingCharge) => patchForm({ waitingCharge })}
                 />
                 <CostBreakdown t={t} verdict={verdict} />
               </div>

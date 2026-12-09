@@ -1,9 +1,21 @@
-import type { FlipPoint, OptionResult } from "@/engine/types";
+import { LOCAL_OPTION_ID, type FlipPoint, type OptionResult, type VehicleLine } from "@/engine/types";
 import { formatNumber, formatRupees } from "@/lib/format";
 import type { UiText } from "./i18n";
 
-export function optionName(o: Pick<OptionResult, "kind" | "label">, t: UiText): string {
-  return o.kind === "local" ? t.localBuyer : o.label;
+/**
+ * Display name for an option: mandis by name, the single "local offer" and
+ * unnamed buyers in the active language, named buyers as the farmer typed them.
+ */
+export function optionName(o: Pick<OptionResult, "kind" | "label" | "optionId">, t: UiText): string {
+  if (o.kind !== "local") return o.label;
+  if (o.optionId === LOCAL_OPTION_ID) return t.localBuyer;
+  const unnamed = /^Buyer (\d+)$/.exec(o.label);
+  return unnamed ? t.buyerN(Number(unnamed[1])) : o.label;
+}
+
+/** "1 truck + 1 tempo" in the active language. */
+export function vehiclePlanText(plan: readonly VehicleLine[], t: UiText): string {
+  return plan.map((l) => `${l.count} ${t.vehicles[l.type]}`).join(" + ");
 }
 
 /** A flip threshold in its everyday unit: ₹/km, %, quintals or ₹. */

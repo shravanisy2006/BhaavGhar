@@ -113,6 +113,98 @@ body {
     opacity 0.4s ease;
 }
 
+
+/* ---------- Start-page farmer scene (FarmerScene.tsx): one 7 s loop ----------
+   0–60 %  walking: legs and arm swing, the field scrolls one tile left
+   62–84 % bending: the body tips forward, the arm reaches the boll
+   74–94 % the picked boll flies into the basket
+   84–100 % standing back up, ready for the next stride */
+.fs-field,
+.fs-leg-front,
+.fs-leg-back,
+.fs-body,
+.fs-arm,
+.fs-boll {
+  transform-box: view-box;
+  animation-duration: 7s;
+  animation-iteration-count: infinite;
+}
+.fs-field {
+  animation-name: fs-field;
+  animation-timing-function: linear;
+}
+.fs-leg-front {
+  animation-name: fs-leg-a;
+  animation-timing-function: ease-in-out;
+}
+.fs-leg-back {
+  animation-name: fs-leg-b;
+  animation-timing-function: ease-in-out;
+}
+.fs-body {
+  animation-name: fs-body;
+  animation-timing-function: ease-in-out;
+  transform: rotate(3deg);
+}
+.fs-arm {
+  animation-name: fs-arm;
+  animation-timing-function: ease-in-out;
+}
+.fs-boll {
+  animation-name: fs-boll;
+  animation-timing-function: ease-in-out;
+  opacity: 0;
+}
+
+@keyframes fs-field {
+  0% { transform: translateX(0); }
+  60% { transform: translateX(-120px); }
+  100% { transform: translateX(-120px); }
+}
+@keyframes fs-leg-a {
+  0% { transform: rotate(0deg); }
+  5% { transform: rotate(14deg); }
+  15% { transform: rotate(-14deg); }
+  25% { transform: rotate(14deg); }
+  35% { transform: rotate(-14deg); }
+  45% { transform: rotate(14deg); }
+  55% { transform: rotate(-14deg); }
+  60%, 100% { transform: rotate(0deg); }
+}
+@keyframes fs-leg-b {
+  0% { transform: rotate(0deg); }
+  5% { transform: rotate(-14deg); }
+  15% { transform: rotate(14deg); }
+  25% { transform: rotate(-14deg); }
+  35% { transform: rotate(14deg); }
+  45% { transform: rotate(-14deg); }
+  55% { transform: rotate(14deg); }
+  60%, 100% { transform: rotate(0deg); }
+}
+@keyframes fs-body {
+  0%, 60% { transform: rotate(3deg); }
+  70%, 84% { transform: rotate(40deg); }
+  94%, 100% { transform: rotate(3deg); }
+}
+@keyframes fs-arm {
+  0% { transform: rotate(0deg); }
+  5% { transform: rotate(-12deg); }
+  15% { transform: rotate(12deg); }
+  25% { transform: rotate(-12deg); }
+  35% { transform: rotate(12deg); }
+  45% { transform: rotate(-12deg); }
+  55% { transform: rotate(12deg); }
+  60% { transform: rotate(0deg); }
+  70%, 82% { transform: rotate(-40deg); }
+  92%, 100% { transform: rotate(0deg); }
+}
+@keyframes fs-boll {
+  0%, 72% { opacity: 0; transform: translate(0, 0); }
+  75%, 81% { opacity: 1; transform: translate(0, 0); }
+  91% { opacity: 1; transform: translate(-74px, -24px); }
+  95%, 100% { opacity: 0; transform: translate(-74px, -24px); }
+}
+
 /* Native range input, styled to the palette */
 input[type="range"].bg-range {
   appearance: none;
@@ -163,7 +255,17 @@ input[type="range"].bg-range:focus-visible {
     scroll-behavior: auto !important;
   }
   .harvest-drift,
-  .crop-sway {
+  .crop-sway,
+  .fs-field,
+  .fs-leg-front,
+  .fs-leg-back,
+  .fs-arm,
+  .fs-boll {
     animation: none !important;
+  }
+  /* Still pose: standing among the rows, slight forward lean. */
+  .fs-body {
+    animation: none !important;
+    transform: rotate(3deg);
   }
 }

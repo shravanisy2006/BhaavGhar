@@ -26,10 +26,28 @@ function withCost(input: PricingInput, key: ContinuousParameter, value: number):
   return { ...input, costs: { ...input.costs, [key]: value } };
 }
 
+/** Samples per range when looking for a sign change in the margin. */
+const FLIP_SAMPLES = 64;
+
+/** Narrow a bracketing interval [a, b] (margin(a) ≥ 0 > margin(b) or the reverse) to the break-even point. */
+function bisect(f: (x: number) => number, a: number, b: number): number {
+  let lo = a;
+  let hi = b;
+  const loSign = f(lo) >= 0;
+  for (let i = 0; i < 80; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (f(mid) >= 0 === loSign) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
 /**
- * Take-home is linear in every cost assumption (the number of vehicles depends
- * only on lot size), so the margin is a straight line in each one. Evaluating it
- * at both ends of the range gives the exact break-even value.
+ * The break-even value of one cost assumption. Take-home is piecewise linear in
+ * each one (straight lines, with a kink where a cheaper vehicle mix takes over),
+ * so the margin is sampled across the range and the crossing nearest to the
+ * current value is narrowed down by bisection. For straight-line cases this
+ * gives the exact break-even value.
  */
 function continuousFlip(
   input: PricingInput,
@@ -38,25 +56,37 @@ function continuousFlip(
   key: ContinuousParameter,
 ): FlipPoint | undefined {
   const [lo, hi] = CONTINUOUS_FLIP_RANGES[key];
-  const atLo = margin(withCost(input, key, lo), winner, runnerUp);
-  const atHi = margin(withCost(input, key, hi), winner, runnerUp);
+  const current = input.costs[key];
+  const f = (x: number) => margin(withCost(input, key, x), winner, runnerUp);
 
-  // The runner-up must strictly win somewhere in the range for a flip to exist.
-  if (atLo >= 0 && atHi >= 0) return undefined;
-  if (atLo === atHi) return undefined;
+  const xs = [...Array.from({ length: FLIP_SAMPLES + 1 }, (_, i) => lo + ((hi - lo) * i) / FLIP_SAMPLES), current]
+    .filter((x) => x >= lo && x <= hi)
+    .sort((a, b) => a - b);
+  const ms = xs.map(f);
 
-  const raw = lo - (atLo * (hi - lo)) / (atHi - atLo);
-  const thresholdValue = Math.min(hi, Math.max(lo, raw));
+  // Intervals where the runner-up starts strictly winning, on either side of the current value.
+  let best: { threshold: number; side: "below" | "above" } | undefined;
+  for (let i = 0; i < xs.length - 1; i += 1) {
+    const [x0, x1, m0, m1] = [xs[i] as number, xs[i + 1] as number, ms[i] as number, ms[i + 1] as number];
+    const side = x1 <= current ? "below" : x0 >= current ? "above" : undefined;
+    if (!side) continue;
+    const crosses = side === "below" ? m0 < 0 && m1 >= 0 : m0 >= 0 && m1 < 0;
+    if (!crosses) continue;
+    const threshold = bisect(f, x0, x1);
+    if (!best || Math.abs(threshold - current) < Math.abs(best.threshold - current)) best = { threshold, side };
+  }
+  if (!best) return undefined;
+
   const flip: FlipPoint = {
     parameter: key,
     kind: "continuous",
-    currentValue: input.costs[key],
-    thresholdValue,
-    runnerUpWinsWhen: atLo < 0 ? "below" : "above",
+    currentValue: current,
+    thresholdValue: best.threshold,
+    runnerUpWinsWhen: best.side,
   };
 
   if (key === "vehicleRatePerKm" && runnerUp.kind === "mandi") {
-    const atThreshold = computeOption(runnerUp, withCost(input, key, thresholdValue));
+    const atThreshold = computeOption(runnerUp, withCost(input, key, best.threshold));
     return { ...flip, runnerUpFreightPerQtlAtThreshold: atThreshold.deductionsPerQtl.freight };
   }
   return flip;

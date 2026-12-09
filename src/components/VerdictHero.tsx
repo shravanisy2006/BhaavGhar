@@ -1,21 +1,23 @@
 "use client";
 
 import { useCallback } from "react";
+import type { FreshnessInfo } from "@/data/freshness";
 import type { Verdict } from "@/engine/types";
 import { primaryFlip } from "@/lib/flipGauge";
 import { formatRupees } from "@/lib/format";
 import { AnimatedNumber } from "./AnimatedNumber";
 import type { UiText } from "./i18n";
-import { flipSentence, optionName } from "./labels";
+import { flipSentence, optionName, vehiclePlanText } from "./labels";
 
 interface Props {
   t: UiText;
   verdict: Verdict;
   distances: Readonly<Record<string, number>>;
+  freshness: Readonly<Record<string, FreshnessInfo>>;
 }
 
 /** The one answer: where to sell, what it pays, what it beats, and what would change it. */
-export function VerdictHero({ t, verdict, distances }: Props) {
+export function VerdictHero({ t, verdict, distances, freshness }: Props) {
   const { winner, runnerUp, localOfferCheck, marginVsRunnerUp } = verdict;
   const trap = verdict.traps.find((tr) => tr.optionId !== "local-buyer");
   const flip = primaryFlip(verdict);
@@ -32,16 +34,22 @@ export function VerdictHero({ t, verdict, distances }: Props) {
     lines.push({ key: "gain", tone: "good", text: `↑ ${t.gainOver(formatRupees(marginVsRunnerUp.total), optionName(runnerUp, t))}` });
   }
   if (localOfferCheck) {
+    const buyer = optionName({ kind: "local", label: localOfferCheck.buyerLabel, optionId: localOfferCheck.buyerId }, t);
     lines.push(
       localOfferCheck.isOfferBetter
-        ? { key: "local", tone: "good", text: `🤝 ${t.localGood(formatRupees(localOfferCheck.offerPerQtl))}` }
+        ? { key: "local", tone: "good", text: `🤝 ${t.localGood(buyer, formatRupees(localOfferCheck.offerPerQtl))}` }
         : {
             key: "local",
             tone: "trap",
-            text: `🤝 ${t.localLow(formatRupees(localOfferCheck.offerPerQtl), formatRupees(Math.ceil(localOfferCheck.breakEvenOfferPerQtl)))}`,
+            text: `🤝 ${t.localLow(buyer, formatRupees(localOfferCheck.offerPerQtl), formatRupees(Math.ceil(localOfferCheck.breakEvenOfferPerQtl)))}`,
           },
     );
   }
+  if (winner.kind === "local" && winner.payment === "later") {
+    lines.push({ key: "pay", tone: "trap", text: `⏳ ${t.paysLaterWarning(optionName(winner, t))}` });
+  }
+  // A stale winning price gets a bold warning instead of being hidden (all snapshot prices age).
+  const fresh = winner.quote ? freshness[winner.quote.mandiId] : undefined;
 
   return (
     // Keyed by winner: when the answer flips, the card remounts and pulses once more.
@@ -64,6 +72,7 @@ export function VerdictHero({ t, verdict, distances }: Props) {
             </span>
           ) : null}
         </p>
+        {winner.freight ? <p className="mt-0.5 text-sm opacity-85">🚚 {vehiclePlanText(winner.freight.plan, t)}</p> : null}
         <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-1">
           <p className="text-5xl leading-none font-extrabold tabular-nums">
             <AnimatedNumber value={winner.netPerQtl} format={rupees} />
@@ -75,6 +84,11 @@ export function VerdictHero({ t, verdict, distances }: Props) {
         </div>
       </div>
 
+      {fresh?.level === "STALE" ? (
+        <p role="alert" className="border-b border-terracotta/40 bg-terracotta-soft px-5 py-3 font-bold text-terracotta-ink">
+          ⚠️ {t.staleWinner(fresh.ageDays)}
+        </p>
+      ) : null}
       <div className="flex flex-col gap-2.5 p-5 text-base">
         {lines.map((l) => (
           <p

@@ -1,5 +1,5 @@
 import { classifyFreshness } from "@/data/freshness";
-import type { FlipPoint, Verdict } from "@/engine/types";
+import { LOCAL_OPTION_ID, type FlipPoint, type Verdict } from "@/engine/types";
 import { formatDate, formatNumber, formatRupees } from "@/lib/format";
 import type { Commodity, Language } from "@/schemas/domain";
 import { collectAllowedNumbers } from "./numberGuard";
@@ -59,7 +59,9 @@ const findFlip = (flips: readonly FlipPoint[], p: FlipPoint["parameter"], side?:
   flips.find((f) => f.parameter === p && (side === undefined || f.runnerUpWinsWhen === side));
 
 export function buildVerdictFacts(verdict: Verdict, language: Language, now: Date): FactsBundle {
-  const name = (label: string, isLocal: boolean) => (isLocal ? LOCAL_BUYER_NAMES[language] : label);
+  // The unnamed single "local offer" gets a localized name; buyers the farmer named keep their own (validated) names.
+  const name = (r: { optionId: string; label: string; kind: string }) =>
+    r.kind === "local" && r.optionId === LOCAL_OPTION_ID ? LOCAL_BUYER_NAMES[language] : r.label;
   const { winner, runnerUp, localOfferCheck } = verdict;
   const trap = verdict.traps[0];
 
@@ -77,7 +79,7 @@ export function buildVerdictFacts(verdict: Verdict, language: Language, now: Dat
     commodity: COMMODITY_NAMES[language][verdict.commodity],
     quantityQtl: formatNumber(verdict.quantityQtl, 1),
     winner: {
-      name: name(winner.label, winner.kind === "local"),
+      name: name(winner),
       isLocalOffer: winner.kind === "local",
       netPerQtl: formatRupees(winner.netPerQtl),
       total: formatRupees(winner.totalTakeHome),
@@ -85,7 +87,7 @@ export function buildVerdictFacts(verdict: Verdict, language: Language, now: Dat
     runnerUp:
       runnerUp && verdict.marginVsRunnerUp
         ? {
-            name: name(runnerUp.label, runnerUp.kind === "local"),
+            name: name(runnerUp),
             netPerQtl: formatRupees(runnerUp.netPerQtl),
             marginTotal: formatRupees(verdict.marginVsRunnerUp.total),
           }

@@ -67,3 +67,18 @@ describe("detectLanguage", () => {
     expect(detectLanguage(text)).toBe(lang);
   });
 });
+
+describe("live demo sentences", () => {
+  it("parse completely in every language, so the self-playing demo always fills the form", async () => {
+    const { UI_TEXT } = await import("@/components/i18n");
+    for (const lang of ["en", "hi", "mr"] as const) {
+      expect(parseWithRules(UI_TEXT[lang].demoSentence), lang).toMatchObject({
+        commodity: "soybean",
+        quantityQtl: 50,
+        originText: "Ausa",
+        localBuyerOfferPerQtl: 4150,
+        detectedLanguage: lang,
+      });
+    }
+  });
+});

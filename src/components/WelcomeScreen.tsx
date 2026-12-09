@@ -14,10 +14,12 @@ interface Props {
   /** Open the details page with this crop already selected. */
   onPickCrop: (c: Commodity) => void;
   onExample: (s: Scenario) => void;
+  /** Play the self-running live demo. */
+  onDemo: () => void;
 }
 
 /** The start page: the problem in one line, a living field scene, and one tap to begin. */
-export function WelcomeScreen({ t, language, onLanguage, onStart, onPickCrop, onExample }: Props) {
+export function WelcomeScreen({ t, language, onLanguage, onStart, onPickCrop, onExample, onDemo }: Props) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-4 pt-5 pb-10 sm:px-6">
       <header className="flex items-center justify-between gap-3">
@@ -49,14 +51,22 @@ export function WelcomeScreen({ t, language, onLanguage, onStart, onPickCrop, on
             >
               {t.welcomeQuote}
             </blockquote>
-            <button
-              type="button"
-              onClick={onStart}
-              className="animate-rise-in min-h-14 w-full rounded-2xl bg-forest px-8 text-xl font-bold text-cream shadow-[0_10px_24px_-10px_rgba(30,86,49,0.7)] transition-transform hover:-translate-y-0.5 sm:w-auto"
-              style={{ animationDelay: "240ms" }}
-            >
-              {t.start}
-            </button>
+            <div className="animate-rise-in flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ animationDelay: "240ms" }}>
+              <button
+                type="button"
+                onClick={onStart}
+                className="min-h-14 rounded-2xl bg-forest px-8 text-xl font-bold text-cream shadow-[0_10px_24px_-10px_rgba(30,86,49,0.7)] transition-transform hover:-translate-y-0.5"
+              >
+                {t.start}
+              </button>
+              <button
+                type="button"
+                onClick={onDemo}
+                className="min-h-14 rounded-2xl border-2 border-forest bg-card px-6 text-lg font-bold text-forest transition-colors hover:bg-forest-soft"
+              >
+                {t.liveDemo}
+              </button>
+            </div>
           </div>
 
           <div className="animate-rise-in order-first lg:order-none" style={{ animationDelay: "120ms" }}>

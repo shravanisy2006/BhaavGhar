@@ -73,7 +73,7 @@ export function SummaryCard({ t, language, verdict, template, shareTitle, freshn
   }
 
   return (
-    <section className="rounded-3xl border border-line bg-card p-5 shadow-sm">
+    <section id="summary" className="scroll-mt-4 rounded-3xl border border-line bg-card p-5 shadow-sm">
       <h2 className="font-display text-xl font-bold">{t.summaryTitle}</h2>
 
       <div className="mt-3 rounded-2xl border border-line p-3">

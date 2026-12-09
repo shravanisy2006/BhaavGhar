@@ -63,6 +63,23 @@ npm run dev                      # http://localhost:3000
 The app runs fully **without any API keys** (bundled market snapshot, rule-based parsing,
 template explanations). To enable Gemini, set `GEMINI_API_KEY` in `.env.local`.
 
+## ▶ Live demo (self-playing)
+
+Press **"▶ Watch a live demo"** on the start page (or on the crop page). BhaavGhar then plays
+itself in about 35 seconds, with captions in the active language (EN / हिं / म):
+
+1. A farmer's sentence types itself into *Say it or type it*.
+2. The **real parser** (`/api/parse`) fills the form and the live calculation appears.
+3. The answer: best place, net ₹/qtl, and the Pune price trap.
+4. On the costs page, truck hire slides down until the answer **flips** to Pune, then back.
+5. The ready-made WhatsApp message.
+
+Nothing is pre-recorded: every number is computed by the engine as it plays, and captions read
+their figures from the live verdict. Tap anywhere to take over; "Try it yourself" ends on the
+filled form. A test checks that the demo sentence parses completely in all three languages.
+
+![Live demo steps](docs/screenshots/live-demo.png)
+
 ## 3-minute demo script
 
 1. **Start page.** The farmer walks his row, picks, moves on. The saying sets the problem: *"The mandi tells you the price. Only the full account tells you the profit."* Tap the **soybean** card (or **Start**).
@@ -110,7 +127,7 @@ src/
   lib/          Env validation, HTTP helpers, rate limit, formatting, form state, scenarios, waterfall + flip-gauge helpers
   app/          Next.js page + API routes (parse, decide, market, health)
   components/   Mobile-first UI and animations; renders engine output, never computes rupees itself
-tests/          189 Vitest unit tests (engine, data, AI, API routes, helpers)
+tests/          190 Vitest unit tests (engine, data, AI, API routes, helpers)
 ```
 
 The engine is plain TypeScript, so the **same code** runs in the browser (instant sliders) and
@@ -269,7 +286,7 @@ npm run check          # typecheck (strict) + ESLint + all unit tests
 npm run test:coverage  # coverage report
 ```
 
-- **189 unit tests**, about 99% line coverage of `engine`, `data`, `ai`, `lib` and `schemas`.
+- **190 unit tests**, about 99% line coverage of `engine`, `data`, `ai`, `lib` and `schemas`.
 - **Engine:** hand-worked rupee calculations, the deduction identity for every grade, flip points
   verified by recomputing both sides, pooling, ties, purity.
 - **Demo scenarios and scenario pills are locked by tests**, so a data edit cannot silently break the demo.

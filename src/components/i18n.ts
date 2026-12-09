@@ -118,6 +118,19 @@ export interface UiText {
   welcomeQuote: string;
   welcomeSteps: readonly [string, string, string];
   start: string;
+  liveDemo: string;
+  demoLabel: string;
+  demoSentence: string;
+  stopDemo: string;
+  tryYourself: string;
+  demoTakeOver: string;
+  capType: string;
+  capFill: string;
+  capResult: (winner: string, net: string) => string;
+  capSlider: string;
+  capFlip: (winner: string, value: string) => string;
+  capMessage: string;
+  capDone: string;
   chooseCrop: string;
   chooseCropHint: string;
   tryDemo: string;
@@ -278,6 +291,19 @@ const en: UiText = {
   ],
   chooseCrop: "Choose your crop to begin",
   chooseCropHint: "Tap your crop. The form opens with it already selected.",
+  liveDemo: "▶ Watch a live demo",
+  demoLabel: "Live demo",
+  demoSentence: "50 quintal soybean from Ausa, local offer 4150",
+  stopDemo: "Stop demo",
+  tryYourself: "Try it yourself →",
+  demoTakeOver: "Tap anywhere to take over.",
+  capType: "A farmer says what they are selling, by voice or text.",
+  capFill: "The form fills itself, and every mandi is calculated live after truck, hamali and commission.",
+  capResult: (winner, net) => `The answer: sell at ${winner}, about ${net}/qtl in hand.`,
+  capSlider: "Costs change the answer. Watch what happens as truck hire gets cheaper…",
+  capFlip: (winner, value) => `Truck hire is now below ${value}, so ${winner} pays more: the answer flipped.`,
+  capMessage: "A ready-made message in the farmer's language, with the price date and an honest estimate note, to share on WhatsApp.",
+  capDone: "That's BhaavGhar. Now try it with your own crop.",
   start: "Start →",
   tryDemo: "See an example",
   stepNames: ["Your crop", "Best place", "Costs & message"],
@@ -436,6 +462,19 @@ const hi: UiText = {
   ],
   chooseCrop: "शुरू करने के लिए अपनी फसल चुनें",
   chooseCropHint: "अपनी फसल दबाएँ। फ़ॉर्म उसी फसल के साथ खुलेगा।",
+  liveDemo: "▶ लाइव डेमो देखें",
+  demoLabel: "लाइव डेमो",
+  demoSentence: "मेरे पास ५० क्विंटल सोयाबीन है, औसा से, व्यापारी का भाव 4150 है",
+  stopDemo: "डेमो रोकें",
+  tryYourself: "खुद आज़माएँ →",
+  demoTakeOver: "खुद चलाने के लिए कहीं भी दबाएँ।",
+  capType: "किसान बोलकर या लिखकर बताता है कि वह क्या बेच रहा है।",
+  capFill: "फ़ॉर्म अपने आप भर जाता है, और हर मंडी का हिसाब ट्रक, हमाली और कमीशन घटाकर तुरंत होता है।",
+  capResult: (winner, net) => `जवाब: ${winner} में बेचें, हाथ में लगभग ${net}/क्विंटल।`,
+  capSlider: "खर्च बदलने से जवाब बदलता है। देखिए ट्रक भाड़ा कम होने पर क्या होता है…",
+  capFlip: (winner, value) => `ट्रक भाड़ा अब ${value} से कम है, इसलिए ${winner} में ज़्यादा मिलता है: जवाब बदल गया।`,
+  capMessage: "किसान की भाषा में तैयार संदेश, भाव की तारीख और साफ़ अनुमान वाली सूचना के साथ, WhatsApp पर भेजने के लिए।",
+  capDone: "यह है BhaavGhar। अब अपनी फसल के साथ आज़माइए।",
   start: "शुरू करें →",
   tryDemo: "उदाहरण देखें",
   stepNames: ["आपकी फसल", "सबसे अच्छी जगह", "खर्च और संदेश"],
@@ -594,6 +633,19 @@ const mr: UiText = {
   ],
   chooseCrop: "सुरू करण्यासाठी तुमचे पीक निवडा",
   chooseCropHint: "तुमचे पीक दाबा. फॉर्म तेच पीक निवडून उघडेल.",
+  liveDemo: "▶ लाइव्ह डेमो पाहा",
+  demoLabel: "लाइव्ह डेमो",
+  demoSentence: "माझ्याकडे ५० क्विंटल सोयाबीन आहे, औसाहून, व्यापाऱ्याचा भाव 4150 आहे",
+  stopDemo: "डेमो थांबवा",
+  tryYourself: "स्वतः वापरून पाहा →",
+  demoTakeOver: "स्वतः चालवण्यासाठी कुठेही दाबा.",
+  capType: "शेतकरी बोलून किंवा लिहून सांगतो की तो काय विकत आहे.",
+  capFill: "फॉर्म आपोआप भरतो, आणि प्रत्येक बाजाराचा हिशोब ट्रक, हमाली आणि अडत वजा करून लगेच होतो.",
+  capResult: (winner, net) => `उत्तर: ${winner} येथे विका, हातात सुमारे ${net}/क्विंटल.`,
+  capSlider: "खर्च बदलला की उत्तर बदलते. ट्रक भाडे कमी झाल्यावर काय होते ते पाहा…",
+  capFlip: (winner, value) => `ट्रक भाडे आता ${value} पेक्षा कमी आहे, म्हणून ${winner} येथे जास्त मिळतात: उत्तर बदलले.`,
+  capMessage: "शेतकऱ्याच्या भाषेत तयार संदेश, भावाची तारीख आणि प्रामाणिक अंदाज सूचनेसह, WhatsApp वर पाठवण्यासाठी.",
+  capDone: "हे आहे BhaavGhar. आता तुमच्या पिकासह वापरून पाहा.",
   start: "सुरू करा →",
   tryDemo: "उदाहरण पाहा",
   stepNames: ["तुमचे पीक", "सर्वोत्तम ठिकाण", "खर्च आणि संदेश"],

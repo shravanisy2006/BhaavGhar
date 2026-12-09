@@ -27,6 +27,8 @@ interface Props {
   onCommodityChange: (c: Commodity) => void;
   /** Applies a parsed sentence to the form (the parent owns form state). */
   onParsed: (result: IntentResult) => void;
+  /** While the live demo plays: the sentence being "typed" and its parse result. */
+  demo?: { readonly text: string; readonly parsed?: IntentResult };
 }
 
 function Step({ n, label, htmlFor, children }: { n: number; label: string; htmlFor?: string; children: ReactNode }) {
@@ -49,10 +51,10 @@ function Step({ n, label, htmlFor, children }: { n: number; label: string; htmlF
   );
 }
 
-export function InputCard({ t, language, form, invalid, onChange, onCommodityChange, onParsed }: Props) {
+export function InputCard({ t, language, form, invalid, onChange, onCommodityChange, onParsed, demo }: Props) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [parsed, setParsed] = useState<IntentResult | null>(null);
+  const [ownParsed, setParsed] = useState<IntentResult | null>(null);
   const [parseError, setParseError] = useState(false);
   const [opened, setOpened] = useState<ReadonlySet<Extra>>(new Set());
   const speech = useSpeechInput(SPEECH_LOCALES[language], setText);
@@ -99,6 +101,10 @@ export function InputCard({ t, language, form, invalid, onChange, onCommodityCha
       setBusy(false);
     }
   }
+
+  // The live demo shows its own sentence and result in the same box.
+  const parsed = demo ? (demo.parsed ?? null) : ownParsed;
+  const shownText = demo ? demo.text : text;
 
   // Chips list only what the sentence filled in; "still needed" is computed from the form itself.
   const chips: { key: string; label: string; unverified: boolean }[] = [];
@@ -164,7 +170,8 @@ export function InputCard({ t, language, form, invalid, onChange, onCommodityCha
           <input
             id="free-text"
             maxLength={300}
-            value={text}
+            value={shownText}
+            readOnly={demo !== undefined}
             onChange={(e) => setText(e.target.value)}
             placeholder={speech.listening ? t.listeningHint : t.inputPlaceholder}
             className={`${INPUT} min-w-0 flex-1 text-base`}

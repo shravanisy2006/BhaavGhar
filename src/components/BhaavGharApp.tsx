@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ExplanationResult } from "@/ai/explainer";
 import { buildVerdictFacts, COMMODITY_NAMES } from "@/ai/facts";
 import type { IntentResult } from "@/ai/intentParser";
@@ -15,6 +15,7 @@ import { applyIntent, formFromScenario, toDecisionInput, type FormState } from "
 import { DEFAULT_SCENARIO, SCENARIOS, type Scenario } from "@/lib/scenarios";
 import { DecisionInputSchema, type Commodity, type CostAssumptions, type Language } from "@/schemas/domain";
 import { CostBreakdown } from "./CostBreakdown";
+import { DemoBar, type DemoStep } from "./DemoBar";
 import { CostCard } from "./CostCard";
 import { HarvestBackdrop } from "./HarvestBackdrop";
 import { UI_TEXT } from "./i18n";
@@ -36,9 +37,9 @@ const STEPS = ["welcome", "details", "result", "costs"] as const;
 type Step = (typeof STEPS)[number];
 const isStep = (s: string): s is Step => (STEPS as readonly string[]).includes(s);
 
-function Panel({ title, hint, children, className = "" }: { title?: string; hint?: string; children: ReactNode; className?: string }) {
+function Panel({ title, hint, children, className = "", id }: { title?: string; hint?: string; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`rounded-3xl border border-line bg-card p-5 shadow-sm ${className}`}>
+    <section id={id} className={`scroll-mt-4 rounded-3xl border border-line bg-card p-5 shadow-sm ${className}`}>
       {title ? <h2 className={`font-display text-xl font-bold ${hint ? "" : "mb-3"}`}>{title}</h2> : null}
       {hint ? <p className="mt-1 mb-3 text-sm text-sage">{hint}</p> : null}
       {children}
@@ -136,17 +137,22 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
     [go],
   );
 
+  // Latest form and verdict, for async code (the live demo) that must not read stale closures.
+  const formRef = useRef(form);
+  useEffect(() => {
+    formRef.current = form;
+  }, [form]);
+
   // A spoken or typed sentence updates the real form fields straight away.
-  const applyParsed = useCallback(
-    (r: IntentResult) => {
-      const next = applyIntent(form, r);
-      if (next.commodity !== form.commodity) setCosts(defaultCosts(next.commodity));
-      setForm(next);
-      setScenarioId(undefined);
-      if (r.intent.detectedLanguage) setLanguage(r.intent.detectedLanguage);
-    },
-    [form],
-  );
+  const applyParsed = useCallback((r: IntentResult) => {
+    const current = formRef.current;
+    const next = applyIntent(current, r);
+    if (next.commodity !== current.commodity) setCosts(defaultCosts(next.commodity));
+    formRef.current = next;
+    setForm(next);
+    setScenarioId(undefined);
+    if (r.intent.detectedLanguage) setLanguage(r.intent.detectedLanguage);
+  }, []);
 
   const rawInput = toDecisionInput(form, costs);
   const inputKey = JSON.stringify(rawInput);
@@ -176,6 +182,132 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
 
   const aiKey = `${inputKey}|${language}`;
   const aiState: AiState = ai.key === aiKey ? ai.state : { status: "idle" };
+
+  // ---------- Live demo: plays the real app by itself, step by step ----------
+  const [demo, setDemo] = useState<{ step: DemoStep; text?: string; parsed?: IntentResult } | null>(null);
+  const demoRun = useRef(0);
+  const verdictRef = useRef(verdict);
+  const languageRef = useRef(language);
+  useEffect(() => {
+    verdictRef.current = verdict;
+    languageRef.current = language;
+  }, [verdict, language]);
+
+  const stopDemo = useCallback(() => {
+    demoRun.current += 1;
+    setDemo(null);
+  }, []);
+
+  const runDemo = useCallback(async () => {
+    const run = ++demoRun.current;
+    const alive = () => demoRun.current === run;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+    const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    const sentence = UI_TEXT[languageRef.current].demoSentence;
+
+    // Start from a different crop and village, so the self-filling is visible.
+    const start = { ...formFromScenario(DEFAULT_SCENARIO), commodity: "tur" as const, quantity: "", originId: "baramati", buyers: [] };
+    formRef.current = start;
+    setForm(start);
+    setCosts(defaultCosts("tur"));
+    setScenarioId(undefined);
+    go("details");
+    setDemo({ step: "type", text: "" });
+    await wait(1200);
+
+    // 1. Type the farmer's sentence.
+    for (let i = 1; i <= sentence.length; i += reduce ? sentence.length : 1) {
+      if (!alive()) return;
+      setDemo({ step: "type", text: sentence.slice(0, i) });
+      await wait(reduce ? 0 : 45);
+    }
+    await wait(700);
+    if (!alive()) return;
+
+    // 2. Parse it with the real API and fill the form.
+    let parsed: IntentResult;
+    try {
+      const res = await fetch("/api/parse", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: sentence }) });
+      if (!res.ok) throw new Error(String(res.status));
+      parsed = (await res.json()) as IntentResult;
+    } catch {
+      stopDemo();
+      return;
+    }
+    if (!alive()) return;
+    applyParsed(parsed);
+    setDemo({ step: "fill", text: sentence, parsed });
+    await wait(400);
+    scrollTo("live-calc");
+    await wait(4500);
+    if (!alive()) return;
+
+    // 3. The answer.
+    go("result");
+    setDemo({ step: "result" });
+    await wait(6500);
+    if (!alive()) return;
+
+    // 4. Slide truck hire down past the flip point, then back.
+    go("costs");
+    setDemo({ step: "slider" });
+    await wait(1500);
+    if (!alive()) return;
+    scrollTo("cost-truck");
+    await wait(1000);
+    const startRate = formRef.current ? defaultCosts(formRef.current.commodity).vehicleRatePerKm : 40;
+    const flip = verdictRef.current?.flipPoints.find((f) => f.parameter === "vehicleRatePerKm" && f.runnerUpWinsWhen === "below");
+    const threshold = flip?.thresholdValue ?? startRate - 8;
+    const target = Math.max(10, Math.floor(threshold) - 2);
+    for (let r = startRate - 1; r >= target; r -= 1) {
+      if (!alive()) return;
+      setCosts((c) => ({ ...c, vehicleRatePerKm: r }));
+      if (r < threshold) setDemo({ step: "flip" });
+      await wait(reduce ? 0 : 230);
+    }
+    setDemo({ step: "flip" });
+    await wait(5000);
+    if (!alive()) return;
+    setCosts((c) => ({ ...c, vehicleRatePerKm: startRate }));
+
+    // 5. The ready-made message.
+    setDemo({ step: "message" });
+    await wait(600);
+    scrollTo("summary");
+    await wait(6500);
+    if (!alive()) return;
+    setDemo({ step: "done" });
+  }, [applyParsed, go, stopDemo]);
+
+  // Any tap or key press outside the caption bar hands control back to the user.
+  const demoActive = demo !== null;
+  useEffect(() => {
+    if (!demoActive) return;
+    const takeOver = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest("[data-demo-bar]")) return;
+      stopDemo();
+    };
+    window.addEventListener("pointerdown", takeOver, true);
+    window.addEventListener("keydown", takeOver, true);
+    return () => {
+      window.removeEventListener("pointerdown", takeOver, true);
+      window.removeEventListener("keydown", takeOver, true);
+    };
+  }, [demoActive, stopDemo]);
+
+  const demoBar = demo ? (
+    <DemoBar
+      t={t}
+      step={demo.step}
+      verdict={verdict}
+      onStop={stopDemo}
+      onTry={() => {
+        stopDemo();
+        go("details");
+      }}
+    />
+  ) : null;
 
   async function rewriteWithAi() {
     const key = aiKey;
@@ -215,6 +347,7 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
             onStart={() => go("details")}
             onPickCrop={pickCrop}
             onExample={applyScenario}
+            onDemo={() => void runDemo()}
           />
         </div>
       </>
@@ -222,7 +355,13 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
   }
 
   const stepIndex = (shown === "details" ? 0 : shown === "result" ? 1 : 2) as 0 | 1 | 2;
-  const notReady = !market ? (marketError[form.commodity] ? t.noData : t.loading) : invalid.size ? t.fixInputs : t.liveCalcEmpty;
+  const notReady = !market
+    ? marketError[form.commodity]
+      ? t.noData
+      : t.loading
+    : form.quantity.trim() === "" || !invalid.size
+      ? t.liveCalcEmpty
+      : t.fixInputs;
 
   return (
     <>
@@ -239,11 +378,27 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
 
         {shown === "details" ? (
           <>
-            <ScenarioPills t={t} active={scenarioId} onPick={applyScenario} />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <ScenarioPills t={t} active={scenarioId} onPick={applyScenario} />
+              {!demo ? (
+                <button type="button" onClick={() => void runDemo()} className="min-h-10 shrink-0 rounded-full border border-forest bg-forest-soft px-4 text-sm font-bold text-forest hover:bg-forest hover:text-cream">
+                  {t.liveDemo}
+                </button>
+              ) : null}
+            </div>
             <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
-              <InputCard t={t} language={language} form={form} invalid={invalid} onChange={patchForm} onCommodityChange={changeCommodity} onParsed={applyParsed} />
+              <InputCard
+                t={t}
+                language={language}
+                form={form}
+                invalid={invalid}
+                onChange={patchForm}
+                onCommodityChange={changeCommodity}
+                onParsed={applyParsed}
+                demo={demo && (demo.step === "type" || demo.step === "fill") ? { text: demo.text ?? "", parsed: demo.parsed } : undefined}
+              />
               <div className="lg:sticky lg:top-4">
-                <Panel title={`🧮 ${t.liveCalc}`} hint={t.liveCalcHint}>
+                <Panel id="live-calc" title={`🧮 ${t.liveCalc}`} hint={t.liveCalcHint}>
                   {verdict ? <MarketTable t={t} verdict={verdict} distances={distances} freshness={freshness} /> : <p className="text-sage">{notReady}</p>}
                 </Panel>
               </div>
@@ -338,8 +493,9 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
           </>
         ) : null}
 
-        <footer className="text-center text-xs text-sage">{t.footer}</footer>
+        <footer className={`text-center text-xs text-sage ${demo ? "pb-40" : ""}`}>{t.footer}</footer>
       </div>
+      {demoBar}
     </>
   );
 }

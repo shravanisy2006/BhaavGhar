@@ -59,16 +59,16 @@ template explanations). To enable Gemini, set `GEMINI_API_KEY` in `.env.local`.
 1. **The trap.** The page opens on the *Headline trap* scenario: 50 qtl soybean from Ausa. The verdict is **Latur APMC,
    ≈ ₹4,234/qtl**. Pune shows ₹200/qtl more but pays **₹2,749 less**, so it is flagged
    as a price trap.
-2. **Why.** The waterfall peels Pune's ₹4,650 down through ₹284/qtl of freight, next to Latur's ₹36.
+2. **Why.** *Compare markets* opens on Pune: its ₹4,650 peels down through ₹284/qtl of truck cost to ₹4,179, below the dashed line of Latur's net.
    "What would change the answer" says Pune wins only below **₹31.1/km** truck hire, or from **65 qtl**.
 3. **Flip point.** Drag *Truck hire* towards ₹31/km: the slider turns terracotta and pulses as it nears the flip point. Cross it and the verdict card pulses and flips to Pune. Then reset.
-4. **Shared truck.** Tick *Share a truck* with 100 qtl: the bill is split, and Pune now pays more.
-5. **Local offer.** Enter 4150: "Too low. Ask for at least ₹4,234/qtl."
-6. **Voice / Hindi.** Say or type *"मेरे पास ५० क्विंटल सोयाबीन है, औसा से, व्यापारी का भाव 4150 है"*.
-   Chips confirm the fields and the whole app switches to Hindi.
+4. **Shared truck.** Open the *Shared truck / FPO* pill with 100 qtl: the bill is split, and Pune now pays more.
+5. **Local offer.** Open *Adatiya offer* and enter 4150: "Too low. Ask for at least ₹4,234/qtl."
+6. **Voice / Hindi.** In *Say it or type it*, say or type *"मेरे पास ५० क्विंटल सोयाबीन है, औसा से, व्यापारी का भाव 4150 है"*.
+   The fields fill in immediately, chips confirm them, and the whole app switches to Hindi.
 7. **Scenario pills.** Tap *Adatiya offer*, *Shared truck*, *Far mandi wins* and *Moist onion* in turn to show each story in one tap.
 8. **Honesty.** Point at the badges: *Demo prices (illustrative)* and the freshness badge.
-   Then *Explain with AI*: Gemini rewrites the explanation, but any number it invents is rejected.
+   Then *Rewrite with AI*: Gemini rewords the summary, but any number it invents is rejected.
 9. **Share.** The WhatsApp card carries the verdict, date stamp and disclaimer.
 10. **Counter-example.** The *Far mandi wins* pill (tur): from Ausa, the farther Pune market really does pay
    more, and the app says so. It is not biased towards the nearest mandi.
@@ -107,10 +107,10 @@ src/
   engine/       Pure, deterministic money logic: no I/O, no React, no LLM
   data/         Mandis, origins + distance matrix, default costs, snapshot, freshness, live fetch
   ai/           Sanitizer, rule parser, facts sheet, templates, number guard, Gemini adapter
-  lib/          Env validation, HTTP helpers, rate limit, formatting, scenarios, waterfall + flip-gauge helpers
+  lib/          Env validation, HTTP helpers, rate limit, formatting, form state, scenarios, waterfall + flip-gauge helpers
   app/          Next.js page + API routes (parse, decide, market, health)
   components/   Mobile-first UI and animations; renders engine output, never computes rupees itself
-tests/          165 Vitest unit tests (engine, data, AI, API routes, helpers)
+tests/          175 Vitest unit tests (engine, data, AI, API routes, helpers)
 ```
 
 The engine is plain TypeScript, so the **same code** runs in the browser (instant sliders) and
@@ -187,16 +187,25 @@ green** (`#1E5631`) for the winning choice, **terracotta** (`#C85A17`, darkened 
 for small text contrast) for traps, costs and staleness, and **sage** (`#4A6352`) for metadata.
 Serif display headings, tabular numbers.
 
-**Layout.** Top bar: BhaavGhar mark + *MANDISETU*, one-tap **scenario pills** (including the
-**Headline trap** demo), **EN / हिं / म** toggle, and a data provenance and freshness pill.
-Desktop: inputs and cost sliders on the left, the verdict stage on the right. Phones: the
-**verdict comes first**, then the inputs. A floating verdict bar appears once the hero scrolls away.
+**Layout: five blocks, nothing repeated.**
 
-**Verdict stage.** One answer: net ₹/qtl and total in hand (marked *Estimate*), a
-head-to-head table (*Reference price* vs *Your net*) with the trap row highlighted, the trap
-and local-offer callouts, and the **flip point** callout. Then the **waterfall** (advertised →
-freight, commission, hamali, cess, weight loss → net) for the winner next to the trap, on a
-shared, clearly labelled scale. Then the plain-language explanation and the WhatsApp card.
+1. **Verdict** (top on phones): best market, estimated net ₹/qtl and total in hand, **one**
+   line of gain (or the trap it beats), the local-offer answer if one was entered, and **one**
+   flip-point line.
+2. **What are you selling?** A *Say it or type it* bar (voice or text) fills the real form
+   fields straight away. Then just **three steps**: crop, quantity (quintals), selling from.
+   Quality/moisture, adatiya offer and shared truck sit behind *Optional* pills.
+3. **Your costs:** three sliders (truck hire ₹/km, hamali ₹/qtl, commission & cess %), with
+   trip cost, truck capacity and weight loss under *More cost settings*, plus *Reset defaults*.
+   A slider glows and says so when it nears its flip point.
+4. **Compare markets:** one list (reference price vs your net), and **one** breakdown chart
+   for the selected market, with a dashed line at the best market's net.
+5. **Summary to share:** *Reference market data* (min–max and modal, date, Fresh / Aging /
+   Stale badge, source) kept apart from the *Estimated net realization* message, with
+   WhatsApp, Copy and optional *Rewrite with AI*.
+
+Top bar: BhaavGhar mark + *MANDISETU*, scenario pills (including **Headline trap**),
+**EN / हिं / म**, and a data provenance pill.
 
 **Background.** An original, hand-built SVG scene of farmers harvesting a field
 (`HarvestBackdrop`), at about 9% visual weight, faded into the canvas with a radial vignette, so
@@ -207,7 +216,7 @@ text and cards stay fully legible. Decorative only: `aria-hidden`, no pointer ev
 | Motion | What it tells the farmer |
 |---|---|
 | Slow field drift, scroll parallax, and a shift when a scenario is picked | The scene is alive but never competes with the numbers |
-| Waterfall bars peel away step by step, and glide when inputs change | Where the headline price goes, cost by cost |
+| Breakdown bars peel away step by step, and glide when inputs change | Where the headline price goes, cost by cost |
 | Count-up on the net price | The answer has been recalculated |
 | Verdict card pulses when the winner changes | The answer flipped |
 | Slider turns terracotta, pulses, and shows a marker near its flip point | "You're about to change the answer" |
@@ -241,10 +250,11 @@ npm run check          # typecheck (strict) + ESLint + all unit tests
 npm run test:coverage  # coverage report
 ```
 
-- **165 unit tests**, about 99% line coverage of `engine`, `data`, `ai`, `lib` and `schemas`.
+- **175 unit tests**, about 99% line coverage of `engine`, `data`, `ai`, `lib` and `schemas`.
 - **Engine:** hand-worked rupee calculations, the deduction identity for every grade, flip points
   verified by recomputing both sides, pooling, ties, purity.
 - **Demo scenarios and scenario pills are locked by tests**, so a data edit cannot silently break the demo.
+- **Form state is tested:** voice/text fills the real fields, and "still needed" comes from the form, never from the sentence alone.
 - **Charts are tested too:** waterfall steps always land exactly on the engine's net; flip-gauge markers and proximity are checked.
 - **AI:** a fake Gemini covers valid output, injected fields, invented numbers (including Devanagari
   digits), malformed JSON and model errors. No test calls the network.

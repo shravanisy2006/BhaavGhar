@@ -14,15 +14,6 @@
   --color-terracotta-ink: #9e4210;
   --color-terracotta-soft: #fbeee4;
   --color-sage: #4a6352;
-  --color-sky-soft: #e8f0f4;
-
-  /* Legacy names used by older components, mapped onto the new palette */
-  --color-soil-50: #f4f0e6;
-  --color-soil-900: #1a2218;
-  --color-leaf-600: #1e5631;
-  --color-leaf-700: #1e5631;
-  --color-turmeric-500: #c85a17;
-  --color-chilli-600: #9e4210;
 
   --font-sans: system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
   --font-display: ui-serif, Georgia, "Noto Serif", "Noto Serif Devanagari", serif;
@@ -120,10 +111,6 @@ body {
     bottom 0.7s cubic-bezier(0.22, 1, 0.36, 1),
     height 0.7s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.4s ease;
-}
-
-.gauge-fill {
-  transition: width 0.25s ease;
 }
 
 /* Native range input, styled to the palette */

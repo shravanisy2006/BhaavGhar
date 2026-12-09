@@ -1,210 +1,110 @@
 import type { DeductionsPerQtl, FlipParameter } from "@/engine/types";
+import type { RequiredField } from "@/lib/formState";
 import type { Scenario } from "@/lib/scenarios";
-import type { CostAssumptions, Freshness, Language, QualityGrade } from "@/schemas/domain";
+import type { Freshness, Language, QualityGrade } from "@/schemas/domain";
 
 export interface UiText {
-  tagline: string;
   languageLabel: string;
-  tellUs: string;
+  tryCase: string;
+  scenarios: Record<Scenario["id"], string>;
+  // Input card
+  inputTitle: string;
+  quickFill: string;
   inputPlaceholder: string;
-  inputExample: string;
+  listeningHint: string;
   read: string;
   reading: string;
   speak: string;
   listening: string;
   voiceUnsupported: string;
-  voiceNote: string;
-  understood: string;
+  parseFailed: string;
+  filledIn: string;
   checkThis: string;
   stillNeeded: string;
-  orFillIn: string;
+  required: Record<RequiredField, string>;
   crop: string;
   quantity: string;
-  qtl: string;
+  quintals: string;
   village: string;
-  chooseVillage: string;
+  optional: string;
+  remove: string;
   grade: string;
   grades: Record<QualityGrade, string>;
   gradeIsEstimate: string;
   localOffer: string;
+  localOfferShort: string;
   localOfferHint: string;
   sharedTruck: string;
   sharedTruckHint: string;
   poolSize: string;
-  verdict: string;
-  estNet: string;
+  fixInputs: string;
+  // Units
+  qtl: string;
   perQtl: string;
+  km: string;
+  // Cost card
+  costsTitle: string;
+  costsHint: string;
+  truckHire: string;
+  hamali: string;
+  commissionCess: string;
+  cessIncluded: (cess: string) => string;
+  moreCosts: string;
+  tripFixedCost: string;
+  vehicleCapacity: string;
+  shrinkage: string;
+  resetDefaults: string;
+  flipNear: string;
+  // Verdict
+  verdict: string;
+  estimateTag: string;
   inHand: string;
-  trap: string;
-  trapLine: (adv: string, short: string) => string;
-  deductionsTotal: string;
-  noDeductions: string;
-  seeDetails: string;
-  localCheck: string;
-  offerGood: string;
-  offerLow: string;
-  askAtLeast: string;
-  compare: string;
-  advertised: string;
-  youKeep: string;
-  deductions: Record<keyof DeductionsPerQtl, string>;
-  flipTitle: string;
-  flipIntro: string;
-  flipNone: string;
+  trapGain: (trap: string, advertisedMore: string, lessInHand: string) => string;
+  gainOver: (amount: string, other: string) => string;
+  localGood: (offer: string) => string;
+  localLow: (offer: string, askFor: string) => string;
+  winsIf: (runner: string) => string;
+  flipParams: Record<FlipParameter, string>;
   flipBelow: (v: string) => string;
   flipAbove: (v: string) => string;
   flipAtLeast: (v: string) => string;
   flipAtMost: (v: string) => string;
-  flipParams: Record<FlipParameter, string>;
-  assumptions: string;
-  assumptionsHint: string;
-  reset: string;
-  sliders: Record<keyof CostAssumptions, string>;
-  explanation: string;
-  explainAi: string;
-  explaining: string;
-  byAi: string;
-  byTemplate: string;
-  aiRejected: string;
-  aiFailed: string;
-  aiOff: string;
-  share: string;
-  copy: string;
-  copied: string;
-  whatsapp: string;
+  localBuyer: string;
+  // Comparison
+  compareTitle: string;
+  compareHint: string;
+  referencePrice: string;
+  yourNet: string;
+  advertised: string;
+  deductions: Record<keyof DeductionsPerQtl, string>;
+  bestNetLine: (name: string) => string;
+  axisNote: (from: string) => string;
+  trapTag: string;
+  // Summary
+  summaryTitle: string;
+  referenceData: string;
+  estimatedNet: string;
   sourceDemo: string;
   sourceLive: string;
-  liveFallback: string;
   freshness: Record<Freshness, string>;
   daysOld: (n: number) => string;
   asOf: string;
-  km: string;
+  rewriteAi: string;
+  rewriting: string;
+  byAi: string;
+  aiRejected: string;
+  aiFailed: string;
+  copy: string;
+  copied: string;
+  whatsapp: string;
+  // Page
   loading: string;
   noData: string;
-  fixInputs: string;
   footer: string;
-  tryCase: string;
-  scenarios: Record<Scenario["id"], string>;
-  referencePrice: string;
-  estimateTag: string;
-  option: string;
-  waterfallTitle: string;
-  waterfallHint: string;
-  axisNote: string;
-  yourNet: string;
-  compareWith: string;
-  flipPoint: string;
-  flipNear: string;
-  flipMarker: string;
-  winsIf: (runner: string) => string;
-  moreFlips: (n: number) => string;
-  listeningHint: string;
 }
 
 const en: UiText = {
-  tagline: "What you actually take home, not just the mandi price.",
   languageLabel: "Language",
-  tellUs: "Tell us what you're selling",
-  inputPlaceholder: "e.g. 50 quintal soybean from Ausa, local offer 4150",
-  inputExample: "Try: 50 quintal soybean Ausa se, local offer 4150",
-  read: "Read",
-  reading: "Reading…",
-  speak: "Speak",
-  listening: "Listening… tap to stop",
-  voiceUnsupported: "Voice input isn't available in this browser. Please type instead.",
-  voiceNote: "Voice uses your browser's speech service.",
-  understood: "We understood (tap a field below to change it):",
-  checkThis: "check",
-  stillNeeded: "Still needed:",
-  orFillIn: "Your details",
-  crop: "Crop",
-  quantity: "Your lot",
-  qtl: "qtl",
-  village: "Selling from",
-  chooseVillage: "Choose village / taluka",
-  grade: "Quality",
-  grades: { FAQ: "Good (FAQ)", AVERAGE: "Average / slight moisture", BELOW_AVERAGE: "Below average" },
-  gradeIsEstimate: "Your own estimate. Lower grades sell closer to the day's minimum price.",
-  localOffer: "Local buyer / adatiya offer (₹/qtl)",
-  localOfferHint: "Optional. We'll tell you if it's worth taking.",
-  sharedTruck: "Share a truck with other farmers / FPO",
-  sharedTruckHint: "Truck cost is split by quintals.",
-  poolSize: "Total qtl on the shared truck (incl. yours)",
-  verdict: "Best option",
-  estNet: "Estimated net",
-  perQtl: "/qtl",
-  inHand: "in hand",
-  trap: "Price trap",
-  trapLine: (adv, short) => `shows ${adv}/qtl more, but you take home ${short} less.`,
-  deductionsTotal: "Costs",
-  noDeductions: "No transport or mandi costs (buyer collects)",
-  seeDetails: "Details",
-  localCheck: "Local offer check",
-  offerGood: "Take it: it beats the best mandi.",
-  offerLow: "Too low.",
-  askAtLeast: "Ask for at least",
-  compare: "Where the money goes",
-  advertised: "Advertised",
-  youKeep: "You keep",
-  deductions: {
-    gradeAdjustment: "Grade",
-    transitShrinkage: "Weight loss",
-    commission: "Commission",
-    mandiCess: "Cess",
-    hamali: "Hamali",
-    freight: "Freight",
-  },
-  flipTitle: "What would change the answer",
-  flipIntro: "changes only if:",
-  flipNone: "No single change within normal ranges would change the answer.",
-  flipBelow: (v) => `below ${v}`,
-  flipAbove: (v) => `above ${v}`,
-  flipAtLeast: (v) => `${v} or more`,
-  flipAtMost: (v) => `${v} or less`,
-  flipParams: {
-    vehicleRatePerKm: "Truck hire (₹/km)",
-    tripFixedCost: "Fixed trip cost (₹)",
-    hamaliPerQtl: "Hamali (₹/qtl)",
-    commissionPct: "Commission (%)",
-    mandiCessPct: "Mandi cess (%)",
-    transitShrinkagePct: "Weight loss in transit (%)",
-    quantityQtl: "Your lot (qtl)",
-    sharedTruckPoolQtl: "Shared truck load (qtl)",
-  },
-  assumptions: "Your costs",
-  assumptionsHint: "Typical values. Change them to match your area: the answer updates instantly.",
-  reset: "Reset to typical",
-  sliders: {
-    vehicleRatePerKm: "Truck hire (₹/km)",
-    tripFixedCost: "Fixed cost per trip (₹)",
-    vehicleCapacityQtl: "Truck capacity (qtl)",
-    hamaliPerQtl: "Hamali, loading/unloading (₹/qtl)",
-    commissionPct: "Adatiya commission (%)",
-    mandiCessPct: "Mandi cess (%)",
-    transitShrinkagePct: "Weight loss in transit (%)",
-  },
-  explanation: "In simple words",
-  explainAi: "Explain with AI",
-  explaining: "Explaining…",
-  byAi: "Written by Gemini from the calculated figures only.",
-  byTemplate: "Standard explanation from the calculated figures.",
-  aiRejected: "The AI's answer used a number we didn't calculate, so we show the standard explanation.",
-  aiFailed: "AI explanation isn't available right now. Showing the standard explanation.",
-  aiOff: "AI explanations are off on this server.",
-  share: "Share on WhatsApp",
-  copy: "Copy",
-  copied: "Copied",
-  whatsapp: "WhatsApp",
-  sourceDemo: "Demo prices (illustrative, not official)",
-  sourceLive: "Live Agmarknet prices",
-  liveFallback: "Live prices unavailable, showing demo prices",
-  freshness: { FRESH: "Fresh", AGING: "Aging", STALE: "Stale" },
-  daysOld: (n) => (n === 0 ? "today" : n === 1 ? "1 day old" : `${n} days old`),
-  asOf: "Prices as of",
-  km: "km",
-  loading: "Loading prices…",
-  noData: "No mandi prices available for this crop.",
-  fixInputs: "Please check the highlighted fields.",
   tryCase: "Try a case",
   scenarios: {
     "headline-trap": "Headline trap",
@@ -213,127 +113,113 @@ const en: UiText = {
     "far-wins": "Far mandi wins",
     "moist-onion": "Moist onion",
   },
-  referencePrice: "Reference price",
+  inputTitle: "What are you selling?",
+  quickFill: "Say it or type it",
+  inputPlaceholder: "e.g. 50 quintal soybean from Latur",
+  listeningHint: "Speak now: crop, quintals, village",
+  read: "Fill in",
+  reading: "Reading…",
+  speak: "Speak",
+  listening: "Listening, tap to stop",
+  voiceUnsupported: "Voice isn't available in this browser. Please type.",
+  parseFailed: "Couldn't read that. Please fill the fields below.",
+  filledIn: "Filled in:",
+  checkThis: "check",
+  stillNeeded: "Still needed:",
+  required: { quantityQtl: "quantity", origin: "selling from" },
+  crop: "Crop",
+  quantity: "Quantity",
+  quintals: "quintals",
+  village: "Selling from",
+  optional: "Optional",
+  remove: "Remove",
+  grade: "Quality / moisture",
+  grades: { FAQ: "Good (FAQ)", AVERAGE: "Average / some moisture", BELOW_AVERAGE: "Below average" },
+  gradeIsEstimate: "Your own estimate. Lower quality sells nearer the day's lowest price.",
+  localOffer: "Local buyer (adatiya) offer",
+  localOfferShort: "Adatiya offer",
+  localOfferHint: "₹ per quintal. We'll say whether to take it.",
+  sharedTruck: "Shared truck / FPO",
+  sharedTruckHint: "Truck cost is split by quintals.",
+  poolSize: "Total on the truck, including yours",
+  fixInputs: "Please check the highlighted field.",
+  qtl: "qtl",
+  perQtl: "/qtl",
+  km: "km",
+  costsTitle: "Your costs",
+  costsHint: "Typical values. Change them to match your area.",
+  truckHire: "Truck hire",
+  hamali: "Hamali (loading)",
+  commissionCess: "Commission & cess",
+  cessIncluded: (cess) => `includes ${cess} mandi cess`,
+  moreCosts: "More cost settings",
+  tripFixedCost: "Fixed cost per trip",
+  vehicleCapacity: "Truck capacity",
+  shrinkage: "Weight loss on the way",
+  resetDefaults: "Reset defaults",
+  flipNear: "Close to the flip point:",
+  verdict: "Best place to sell",
   estimateTag: "Estimate",
-  option: "Option",
-  waterfallTitle: "From advertised price to your net",
-  waterfallHint: "Each bar is a cost taken out of every quintal. Tap an option to compare.",
-  axisNote: "Scale starts above ₹0 so the costs are visible",
-  yourNet: "Your net",
-  compareWith: "Compare with",
-  flipPoint: "Flip point",
-  flipNear: "Close to the flip point",
-  flipMarker: "flip",
+  inHand: "in hand",
+  trapGain: (trap, more, less) => `${trap} shows ${more}/qtl more, but pays ${less} less in hand.`,
+  gainOver: (amount, other) => `${amount} more than ${other}.`,
+  localGood: (offer) => `Local offer ${offer}/qtl: take it, it beats every mandi.`,
+  localLow: (offer, ask) => `Local offer ${offer}/qtl is too low. Ask for at least ${ask}/qtl.`,
   winsIf: (runner) => `${runner} wins if`,
-  moreFlips: (n) => `+${n} more in “Your costs”`,
-  listeningHint: "Speak now: crop, quintals, village, offer",
-  footer: "Estimates from reference prices and your cost assumptions. Not a guaranteed price.",
+  flipParams: {
+    vehicleRatePerKm: "truck hire is",
+    tripFixedCost: "fixed trip cost is",
+    hamaliPerQtl: "hamali is",
+    commissionPct: "commission is",
+    mandiCessPct: "mandi cess is",
+    transitShrinkagePct: "weight loss is",
+    quantityQtl: "your lot is",
+    sharedTruckPoolQtl: "the shared truck carries",
+  },
+  flipBelow: (v) => `below ${v}`,
+  flipAbove: (v) => `above ${v}`,
+  flipAtLeast: (v) => `${v} or more`,
+  flipAtMost: (v) => `${v} or less`,
+  localBuyer: "Local buyer",
+  compareTitle: "Compare markets",
+  compareHint: "Tap a market to see where its price goes.",
+  referencePrice: "Reference price",
+  yourNet: "Your net",
+  advertised: "Price",
+  deductions: {
+    gradeAdjustment: "Quality",
+    transitShrinkage: "Weight loss",
+    commission: "Commission",
+    mandiCess: "Cess",
+    hamali: "Hamali",
+    freight: "Truck",
+  },
+  bestNetLine: (name) => `${name} net`,
+  axisNote: (from) => `Scale starts at ${from} so costs are visible.`,
+  trapTag: "Trap",
+  summaryTitle: "Summary to share",
+  referenceData: "Reference market data",
+  estimatedNet: "Estimated net realization",
+  sourceDemo: "Demo prices (illustrative, not official)",
+  sourceLive: "Live Agmarknet prices",
+  freshness: { FRESH: "Fresh", AGING: "Aging", STALE: "Stale" },
+  daysOld: (n) => (n === 0 ? "today" : n === 1 ? "1 day old" : `${n} days old`),
+  asOf: "as of",
+  rewriteAi: "Rewrite with AI",
+  rewriting: "Rewriting…",
+  byAi: "Reworded by Gemini from the calculated figures only.",
+  aiRejected: "The AI used a number we didn't calculate, so the standard summary is shown.",
+  aiFailed: "AI isn't available right now. Showing the standard summary.",
+  copy: "Copy",
+  copied: "Copied",
+  whatsapp: "Share on WhatsApp",
+  loading: "Loading prices…",
+  noData: "No mandi prices available for this crop.",
+  footer: "Estimates from reference prices and your cost settings. Not a guaranteed price.",
 };
 
 const hi: UiText = {
-  tagline: "मंडी का भाव नहीं, असल में हाथ में कितना आएगा।",
   languageLabel: "भाषा",
-  tellUs: "बताइए, आप क्या बेच रहे हैं",
-  inputPlaceholder: "जैसे: 50 क्विंटल सोयाबीन औसा से, व्यापारी का भाव 4150",
-  inputExample: "उदाहरण: 50 क्विंटल सोयाबीन औसा से, व्यापारी का भाव 4150",
-  read: "समझें",
-  reading: "समझ रहे हैं…",
-  speak: "बोलें",
-  listening: "सुन रहे हैं… रोकने के लिए दबाएँ",
-  voiceUnsupported: "इस ब्राउज़र में बोलकर लिखना उपलब्ध नहीं है। कृपया टाइप करें।",
-  voiceNote: "आवाज़ आपके ब्राउज़र की स्पीच सेवा से पहचानी जाती है।",
-  understood: "हमने यह समझा (बदलने के लिए नीचे दबाएँ):",
-  checkThis: "जाँचें",
-  stillNeeded: "अभी चाहिए:",
-  orFillIn: "आपकी जानकारी",
-  crop: "फसल",
-  quantity: "आपका माल",
-  qtl: "क्विंटल",
-  village: "कहाँ से बेच रहे हैं",
-  chooseVillage: "गाँव / तालुका चुनें",
-  grade: "गुणवत्ता",
-  grades: { FAQ: "अच्छा (FAQ)", AVERAGE: "औसत / थोड़ी नमी", BELOW_AVERAGE: "औसत से कम" },
-  gradeIsEstimate: "यह आपका अनुमान है। कम ग्रेड का भाव दिन के न्यूनतम भाव के पास होता है।",
-  localOffer: "स्थानीय व्यापारी / आढ़तिया का भाव (₹/क्विंटल)",
-  localOfferHint: "वैकल्पिक। हम बताएँगे कि लेना ठीक है या नहीं।",
-  sharedTruck: "दूसरे किसानों / FPO के साथ ट्रक साझा करें",
-  sharedTruckHint: "ट्रक का खर्च क्विंटल के हिसाब से बँटता है।",
-  poolSize: "साझा ट्रक में कुल क्विंटल (आपका मिलाकर)",
-  verdict: "सबसे अच्छा विकल्प",
-  estNet: "अनुमानित शुद्ध",
-  perQtl: "/क्विंटल",
-  inHand: "हाथ में",
-  trap: "भाव का जाल",
-  trapLine: (adv, short) => `में भाव ${adv}/क्विंटल ज़्यादा दिखता है, पर हाथ में ${short} कम आता है।`,
-  deductionsTotal: "खर्च",
-  noDeductions: "भाड़ा या मंडी खर्च नहीं (व्यापारी खुद ले जाता है)",
-  seeDetails: "विवरण",
-  localCheck: "स्थानीय ऑफ़र की जाँच",
-  offerGood: "ले लीजिए: यह सबसे अच्छी मंडी से बेहतर है।",
-  offerLow: "बहुत कम है।",
-  askAtLeast: "कम से कम माँगें",
-  compare: "पैसा कहाँ जाता है",
-  advertised: "दिखाया भाव",
-  youKeep: "आपको मिलता है",
-  deductions: {
-    gradeAdjustment: "ग्रेड",
-    transitShrinkage: "वज़न घट",
-    commission: "कमीशन",
-    mandiCess: "सेस",
-    hamali: "हमाली",
-    freight: "भाड़ा",
-  },
-  flipTitle: "जवाब कब बदलेगा",
-  flipIntro: "तभी बेहतर होगा जब:",
-  flipNone: "सामान्य सीमा में कोई एक बदलाव जवाब नहीं बदलता।",
-  flipBelow: (v) => `${v} से कम`,
-  flipAbove: (v) => `${v} से ज़्यादा`,
-  flipAtLeast: (v) => `${v} या ज़्यादा`,
-  flipAtMost: (v) => `${v} या कम`,
-  flipParams: {
-    vehicleRatePerKm: "ट्रक भाड़ा (₹/किमी)",
-    tripFixedCost: "हर फेरे का तय खर्च (₹)",
-    hamaliPerQtl: "हमाली (₹/क्विंटल)",
-    commissionPct: "कमीशन (%)",
-    mandiCessPct: "मंडी सेस (%)",
-    transitShrinkagePct: "रास्ते में वज़न घट (%)",
-    quantityQtl: "आपका माल (क्विंटल)",
-    sharedTruckPoolQtl: "साझा ट्रक का माल (क्विंटल)",
-  },
-  assumptions: "आपके खर्च",
-  assumptionsHint: "सामान्य मान। अपने इलाके के हिसाब से बदलें: जवाब तुरंत बदलेगा।",
-  reset: "सामान्य मान पर लौटें",
-  sliders: {
-    vehicleRatePerKm: "ट्रक भाड़ा (₹/किमी)",
-    tripFixedCost: "हर फेरे का तय खर्च (₹)",
-    vehicleCapacityQtl: "ट्रक क्षमता (क्विंटल)",
-    hamaliPerQtl: "हमाली, चढ़ाई/उतराई (₹/क्विंटल)",
-    commissionPct: "आढ़त कमीशन (%)",
-    mandiCessPct: "मंडी सेस (%)",
-    transitShrinkagePct: "रास्ते में वज़न घट (%)",
-  },
-  explanation: "आसान शब्दों में",
-  explainAi: "AI से समझाएँ",
-  explaining: "समझा रहे हैं…",
-  byAi: "Gemini ने केवल गणना किए गए आँकड़ों से लिखा।",
-  byTemplate: "गणना किए गए आँकड़ों से सामान्य समझाइश।",
-  aiRejected: "AI के जवाब में ऐसा आँकड़ा था जो हमने नहीं निकाला, इसलिए सामान्य समझाइश दिखा रहे हैं।",
-  aiFailed: "AI समझाइश अभी उपलब्ध नहीं है। सामान्य समझाइश दिखा रहे हैं।",
-  aiOff: "इस सर्वर पर AI समझाइश बंद है।",
-  share: "WhatsApp पर भेजें",
-  copy: "कॉपी करें",
-  copied: "कॉपी हो गया",
-  whatsapp: "WhatsApp",
-  sourceDemo: "डेमो भाव (उदाहरण, आधिकारिक नहीं)",
-  sourceLive: "Agmarknet के ताज़ा भाव",
-  liveFallback: "ताज़ा भाव नहीं मिले, डेमो भाव दिखा रहे हैं",
-  freshness: { FRESH: "ताज़ा", AGING: "पुराना हो रहा", STALE: "पुराना" },
-  daysOld: (n) => (n === 0 ? "आज" : `${n} दिन पुराना`),
-  asOf: "भाव की तारीख",
-  km: "किमी",
-  loading: "भाव लोड हो रहे हैं…",
-  noData: "इस फसल के मंडी भाव उपलब्ध नहीं हैं।",
-  fixInputs: "कृपया चिह्नित जानकारी जाँचें।",
   tryCase: "उदाहरण देखें",
   scenarios: {
     "headline-trap": "भाव का जाल",
@@ -342,127 +228,113 @@ const hi: UiText = {
     "far-wins": "दूर की मंडी बेहतर",
     "moist-onion": "नम प्याज",
   },
-  referencePrice: "संदर्भ भाव",
+  inputTitle: "आप क्या बेच रहे हैं?",
+  quickFill: "बोलें या लिखें",
+  inputPlaceholder: "जैसे: 50 क्विंटल सोयाबीन लातूर से",
+  listeningHint: "अब बोलें: फसल, क्विंटल, गाँव",
+  read: "भरें",
+  reading: "पढ़ रहे हैं…",
+  speak: "बोलें",
+  listening: "सुन रहे हैं, रोकने के लिए दबाएँ",
+  voiceUnsupported: "इस ब्राउज़र में बोलकर भरना उपलब्ध नहीं है। कृपया लिखें।",
+  parseFailed: "समझ नहीं पाए। कृपया नीचे के खाने भरें।",
+  filledIn: "भर दिया:",
+  checkThis: "जाँचें",
+  stillNeeded: "अभी चाहिए:",
+  required: { quantityQtl: "मात्रा", origin: "कहाँ से बेच रहे हैं" },
+  crop: "फसल",
+  quantity: "मात्रा",
+  quintals: "क्विंटल",
+  village: "कहाँ से बेच रहे हैं",
+  optional: "वैकल्पिक",
+  remove: "हटाएँ",
+  grade: "गुणवत्ता / नमी",
+  grades: { FAQ: "अच्छा (FAQ)", AVERAGE: "औसत / थोड़ी नमी", BELOW_AVERAGE: "औसत से कम" },
+  gradeIsEstimate: "यह आपका अनुमान है। कम गुणवत्ता का भाव दिन के न्यूनतम भाव के पास होता है।",
+  localOffer: "स्थानीय व्यापारी (आढ़तिया) का भाव",
+  localOfferShort: "आढ़तिया भाव",
+  localOfferHint: "₹ प्रति क्विंटल। हम बताएँगे कि लेना ठीक है या नहीं।",
+  sharedTruck: "साझा ट्रक / FPO",
+  sharedTruckHint: "ट्रक का खर्च क्विंटल के हिसाब से बँटता है।",
+  poolSize: "ट्रक में कुल माल, आपका मिलाकर",
+  fixInputs: "कृपया चिह्नित खाना जाँचें।",
+  qtl: "क्विंटल",
+  perQtl: "/क्विंटल",
+  km: "किमी",
+  costsTitle: "आपके खर्च",
+  costsHint: "सामान्य मान। अपने इलाके के हिसाब से बदलें।",
+  truckHire: "ट्रक भाड़ा",
+  hamali: "हमाली (लदाई)",
+  commissionCess: "कमीशन और सेस",
+  cessIncluded: (cess) => `इसमें ${cess} मंडी सेस शामिल`,
+  moreCosts: "और खर्च सेटिंग",
+  tripFixedCost: "हर फेरे का तय खर्च",
+  vehicleCapacity: "ट्रक की क्षमता",
+  shrinkage: "रास्ते में वज़न घट",
+  resetDefaults: "सामान्य मान पर लौटें",
+  flipNear: "जवाब बदलने के करीब:",
+  verdict: "बेचने की सबसे अच्छी जगह",
   estimateTag: "अनुमान",
-  option: "विकल्प",
-  waterfallTitle: "दिखाए भाव से आपके शुद्ध तक",
-  waterfallHint: "हर पट्टी हर क्विंटल से कटने वाला खर्च है। तुलना के लिए कोई विकल्प दबाएँ।",
-  axisNote: "पैमाना ₹0 से ऊपर शुरू होता है ताकि खर्च दिखें",
-  yourNet: "आपका शुद्ध",
-  compareWith: "तुलना करें",
-  flipPoint: "जवाब बदलने का बिंदु",
-  flipNear: "जवाब बदलने के करीब",
-  flipMarker: "बदल",
+  inHand: "हाथ में",
+  trapGain: (trap, more, less) => `${trap} में भाव ${more}/क्विंटल ज़्यादा दिखता है, पर हाथ में ${less} कम आता है।`,
+  gainOver: (amount, other) => `${other} से ${amount} ज़्यादा।`,
+  localGood: (offer) => `स्थानीय ऑफ़र ${offer}/क्विंटल: ले लीजिए, यह हर मंडी से बेहतर है।`,
+  localLow: (offer, ask) => `स्थानीय ऑफ़र ${offer}/क्विंटल कम है। कम से कम ${ask}/क्विंटल माँगें।`,
   winsIf: (runner) => `${runner} बेहतर होगा अगर`,
-  moreFlips: (n) => `+${n} और, “आपके खर्च” में`,
-  listeningHint: "अब बोलें: फसल, क्विंटल, गाँव, भाव",
-  footer: "ये संदर्भ भावों और आपके खर्च के अनुमान पर आधारित हैं। पक्का भाव नहीं है।",
+  flipParams: {
+    vehicleRatePerKm: "ट्रक भाड़ा",
+    tripFixedCost: "फेरे का तय खर्च",
+    hamaliPerQtl: "हमाली",
+    commissionPct: "कमीशन",
+    mandiCessPct: "मंडी सेस",
+    transitShrinkagePct: "वज़न घट",
+    quantityQtl: "आपका माल",
+    sharedTruckPoolQtl: "साझा ट्रक का माल",
+  },
+  flipBelow: (v) => `${v} से कम हो`,
+  flipAbove: (v) => `${v} से ज़्यादा हो`,
+  flipAtLeast: (v) => `${v} या ज़्यादा हो`,
+  flipAtMost: (v) => `${v} या कम हो`,
+  localBuyer: "स्थानीय व्यापारी",
+  compareTitle: "मंडियों की तुलना",
+  compareHint: "भाव कहाँ जाता है देखने के लिए मंडी दबाएँ।",
+  referencePrice: "संदर्भ भाव",
+  yourNet: "आपका शुद्ध",
+  advertised: "भाव",
+  deductions: {
+    gradeAdjustment: "गुणवत्ता",
+    transitShrinkage: "वज़न घट",
+    commission: "कमीशन",
+    mandiCess: "सेस",
+    hamali: "हमाली",
+    freight: "ट्रक",
+  },
+  bestNetLine: (name) => `${name} शुद्ध`,
+  axisNote: (from) => `खर्च दिखें इसलिए पैमाना ${from} से शुरू होता है।`,
+  trapTag: "जाल",
+  summaryTitle: "भेजने लायक सारांश",
+  referenceData: "संदर्भ मंडी भाव",
+  estimatedNet: "अनुमानित शुद्ध कमाई",
+  sourceDemo: "डेमो भाव (उदाहरण, आधिकारिक नहीं)",
+  sourceLive: "Agmarknet के ताज़ा भाव",
+  freshness: { FRESH: "ताज़ा", AGING: "पुराना हो रहा", STALE: "पुराना" },
+  daysOld: (n) => (n === 0 ? "आज" : `${n} दिन पुराना`),
+  asOf: "तारीख",
+  rewriteAi: "AI से दोबारा लिखें",
+  rewriting: "लिख रहे हैं…",
+  byAi: "Gemini ने केवल गणना किए गए आँकड़ों से दोबारा लिखा।",
+  aiRejected: "AI ने ऐसा आँकड़ा लिखा जो हमने नहीं निकाला, इसलिए सामान्य सारांश दिखा रहे हैं।",
+  aiFailed: "AI अभी उपलब्ध नहीं है। सामान्य सारांश दिखा रहे हैं।",
+  copy: "कॉपी करें",
+  copied: "कॉपी हो गया",
+  whatsapp: "WhatsApp पर भेजें",
+  loading: "भाव लोड हो रहे हैं…",
+  noData: "इस फसल के मंडी भाव उपलब्ध नहीं हैं।",
+  footer: "ये संदर्भ भावों और आपकी खर्च सेटिंग पर आधारित अनुमान हैं। पक्का भाव नहीं है।",
 };
 
 const mr: UiText = {
-  tagline: "बाजारभाव नाही, प्रत्यक्ष हातात किती येतील ते.",
   languageLabel: "भाषा",
-  tellUs: "तुम्ही काय विकत आहात ते सांगा",
-  inputPlaceholder: "उदा. ५० क्विंटल सोयाबीन औसाहून, व्यापाऱ्याचा भाव 4150",
-  inputExample: "उदाहरण: ५० क्विंटल सोयाबीन औसाहून, व्यापाऱ्याचा भाव 4150",
-  read: "समजून घ्या",
-  reading: "समजून घेत आहोत…",
-  speak: "बोला",
-  listening: "ऐकत आहोत… थांबवण्यासाठी दाबा",
-  voiceUnsupported: "या ब्राउझरमध्ये बोलून लिहिणे उपलब्ध नाही. कृपया टाइप करा.",
-  voiceNote: "आवाज तुमच्या ब्राउझरच्या स्पीच सेवेने ओळखला जातो.",
-  understood: "आम्हाला हे समजले (बदलण्यासाठी खाली दाबा):",
-  checkThis: "तपासा",
-  stillNeeded: "अजून हवे:",
-  orFillIn: "तुमची माहिती",
-  crop: "पीक",
-  quantity: "तुमचा माल",
-  qtl: "क्विंटल",
-  village: "कुठून विकत आहात",
-  chooseVillage: "गाव / तालुका निवडा",
-  grade: "दर्जा",
-  grades: { FAQ: "चांगला (FAQ)", AVERAGE: "सरासरी / थोडा ओलावा", BELOW_AVERAGE: "सरासरीपेक्षा कमी" },
-  gradeIsEstimate: "हा तुमचा अंदाज आहे. कमी दर्जाला दिवसाच्या किमान भावाजवळ भाव मिळतो.",
-  localOffer: "स्थानिक व्यापारी / अडत्याचा भाव (₹/क्विंटल)",
-  localOfferHint: "ऐच्छिक. घ्यावा की नाही ते आम्ही सांगू.",
-  sharedTruck: "इतर शेतकरी / FPO सोबत ट्रक शेअर करा",
-  sharedTruckHint: "ट्रकचा खर्च क्विंटलप्रमाणे वाटला जातो.",
-  poolSize: "शेअर ट्रकमधील एकूण क्विंटल (तुमच्यासह)",
-  verdict: "सर्वोत्तम पर्याय",
-  estNet: "अंदाजे निव्वळ",
-  perQtl: "/क्विंटल",
-  inHand: "हातात",
-  trap: "भावाचा सापळा",
-  trapLine: (adv, short) => `येथे भाव ${adv}/क्विंटल जास्त दिसतो, पण हातात ${short} कमी येतात.`,
-  deductionsTotal: "खर्च",
-  noDeductions: "भाडे किंवा बाजार खर्च नाही (व्यापारी स्वतः नेतो)",
-  seeDetails: "तपशील",
-  localCheck: "स्थानिक ऑफरची तपासणी",
-  offerGood: "घ्या: सर्वोत्तम बाजारापेक्षा चांगली आहे.",
-  offerLow: "खूप कमी आहे.",
-  askAtLeast: "किमान मागा",
-  compare: "पैसा कुठे जातो",
-  advertised: "दाखवलेला भाव",
-  youKeep: "तुम्हाला मिळतात",
-  deductions: {
-    gradeAdjustment: "दर्जा",
-    transitShrinkage: "वजनघट",
-    commission: "अडत",
-    mandiCess: "सेस",
-    hamali: "हमाली",
-    freight: "भाडे",
-  },
-  flipTitle: "उत्तर कधी बदलेल",
-  flipIntro: "तेव्हाच फायदेशीर जेव्हा:",
-  flipNone: "सामान्य मर्यादेत कोणताही एक बदल उत्तर बदलत नाही.",
-  flipBelow: (v) => `${v} पेक्षा कमी`,
-  flipAbove: (v) => `${v} पेक्षा जास्त`,
-  flipAtLeast: (v) => `${v} किंवा जास्त`,
-  flipAtMost: (v) => `${v} किंवा कमी`,
-  flipParams: {
-    vehicleRatePerKm: "ट्रक भाडे (₹/किमी)",
-    tripFixedCost: "प्रत्येक फेरीचा ठराविक खर्च (₹)",
-    hamaliPerQtl: "हमाली (₹/क्विंटल)",
-    commissionPct: "अडत (%)",
-    mandiCessPct: "बाजार सेस (%)",
-    transitShrinkagePct: "वाहतुकीत वजनघट (%)",
-    quantityQtl: "तुमचा माल (क्विंटल)",
-    sharedTruckPoolQtl: "शेअर ट्रकमधील माल (क्विंटल)",
-  },
-  assumptions: "तुमचे खर्च",
-  assumptionsHint: "सामान्य मूल्ये. तुमच्या भागानुसार बदला: उत्तर लगेच बदलेल.",
-  reset: "सामान्य मूल्यांवर परत",
-  sliders: {
-    vehicleRatePerKm: "ट्रक भाडे (₹/किमी)",
-    tripFixedCost: "प्रत्येक फेरीचा ठराविक खर्च (₹)",
-    vehicleCapacityQtl: "ट्रक क्षमता (क्विंटल)",
-    hamaliPerQtl: "हमाली, चढउतार (₹/क्विंटल)",
-    commissionPct: "अडत (%)",
-    mandiCessPct: "बाजार सेस (%)",
-    transitShrinkagePct: "वाहतुकीत वजनघट (%)",
-  },
-  explanation: "सोप्या शब्दांत",
-  explainAi: "AI ने समजावून सांगा",
-  explaining: "समजावत आहोत…",
-  byAi: "Gemini ने फक्त मोजलेल्या आकड्यांवरून लिहिले.",
-  byTemplate: "मोजलेल्या आकड्यांवरून नेहमीचे स्पष्टीकरण.",
-  aiRejected: "AI च्या उत्तरात आम्ही न मोजलेला आकडा होता, म्हणून नेहमीचे स्पष्टीकरण दाखवत आहोत.",
-  aiFailed: "AI स्पष्टीकरण सध्या उपलब्ध नाही. नेहमीचे स्पष्टीकरण दाखवत आहोत.",
-  aiOff: "या सर्व्हरवर AI स्पष्टीकरण बंद आहे.",
-  share: "WhatsApp वर पाठवा",
-  copy: "कॉपी करा",
-  copied: "कॉपी झाले",
-  whatsapp: "WhatsApp",
-  sourceDemo: "डेमो भाव (उदाहरणादाखल, अधिकृत नाहीत)",
-  sourceLive: "Agmarknet चे ताजे भाव",
-  liveFallback: "ताजे भाव मिळाले नाहीत, डेमो भाव दाखवत आहोत",
-  freshness: { FRESH: "ताजा", AGING: "जुना होत आहे", STALE: "जुना" },
-  daysOld: (n) => (n === 0 ? "आज" : `${n} दिवस जुना`),
-  asOf: "भावाची तारीख",
-  km: "किमी",
-  loading: "भाव लोड होत आहेत…",
-  noData: "या पिकाचे बाजारभाव उपलब्ध नाहीत.",
-  fixInputs: "कृपया खूण केलेली माहिती तपासा.",
   tryCase: "उदाहरण पाहा",
   scenarios: {
     "headline-trap": "भावाचा सापळा",
@@ -471,21 +343,109 @@ const mr: UiText = {
     "far-wins": "दूरचा बाजार फायदेशीर",
     "moist-onion": "ओलसर कांदा",
   },
-  referencePrice: "संदर्भ भाव",
+  inputTitle: "तुम्ही काय विकत आहात?",
+  quickFill: "बोला किंवा लिहा",
+  inputPlaceholder: "उदा. ५० क्विंटल सोयाबीन लातूरहून",
+  listeningHint: "आता बोला: पीक, क्विंटल, गाव",
+  read: "भरा",
+  reading: "वाचत आहोत…",
+  speak: "बोला",
+  listening: "ऐकत आहोत, थांबवण्यासाठी दाबा",
+  voiceUnsupported: "या ब्राउझरमध्ये बोलून भरणे उपलब्ध नाही. कृपया लिहा.",
+  parseFailed: "समजले नाही. कृपया खालील रकाने भरा.",
+  filledIn: "भरले:",
+  checkThis: "तपासा",
+  stillNeeded: "अजून हवे:",
+  required: { quantityQtl: "प्रमाण", origin: "कुठून विकत आहात" },
+  crop: "पीक",
+  quantity: "प्रमाण",
+  quintals: "क्विंटल",
+  village: "कुठून विकत आहात",
+  optional: "ऐच्छिक",
+  remove: "काढा",
+  grade: "दर्जा / ओलावा",
+  grades: { FAQ: "चांगला (FAQ)", AVERAGE: "सरासरी / थोडा ओलावा", BELOW_AVERAGE: "सरासरीपेक्षा कमी" },
+  gradeIsEstimate: "हा तुमचा अंदाज आहे. कमी दर्जाला दिवसाच्या किमान भावाजवळ भाव मिळतो.",
+  localOffer: "स्थानिक व्यापारी (अडत्या) भाव",
+  localOfferShort: "अडत्याचा भाव",
+  localOfferHint: "₹ प्रति क्विंटल. घ्यावा की नाही ते आम्ही सांगू.",
+  sharedTruck: "शेअर ट्रक / FPO",
+  sharedTruckHint: "ट्रकचा खर्च क्विंटलप्रमाणे वाटला जातो.",
+  poolSize: "ट्रकमधील एकूण माल, तुमच्यासह",
+  fixInputs: "कृपया खूण केलेला रकाना तपासा.",
+  qtl: "क्विंटल",
+  perQtl: "/क्विंटल",
+  km: "किमी",
+  costsTitle: "तुमचे खर्च",
+  costsHint: "सामान्य मूल्ये. तुमच्या भागानुसार बदला.",
+  truckHire: "ट्रक भाडे",
+  hamali: "हमाली (भरणी)",
+  commissionCess: "अडत आणि सेस",
+  cessIncluded: (cess) => `यात ${cess} बाजार सेस समाविष्ट`,
+  moreCosts: "आणखी खर्च सेटिंग",
+  tripFixedCost: "प्रत्येक फेरीचा ठराविक खर्च",
+  vehicleCapacity: "ट्रकची क्षमता",
+  shrinkage: "वाहतुकीत वजनघट",
+  resetDefaults: "सामान्य मूल्यांवर परत",
+  flipNear: "उत्तर बदलण्याच्या जवळ:",
+  verdict: "विक्रीसाठी सर्वोत्तम ठिकाण",
   estimateTag: "अंदाज",
-  option: "पर्याय",
-  waterfallTitle: "दाखवलेल्या भावापासून तुमच्या निव्वळपर्यंत",
-  waterfallHint: "प्रत्येक पट्टी म्हणजे प्रत्येक क्विंटलमधून कापला जाणारा खर्च. तुलनेसाठी पर्याय दाबा.",
-  axisNote: "खर्च दिसावा म्हणून मापन ₹0 च्या वरून सुरू होते",
-  yourNet: "तुमचे निव्वळ",
-  compareWith: "तुलना करा",
-  flipPoint: "उत्तर बदलण्याचा बिंदू",
-  flipNear: "उत्तर बदलण्याच्या जवळ",
-  flipMarker: "बदल",
+  inHand: "हातात",
+  trapGain: (trap, more, less) => `${trap} येथे भाव ${more}/क्विंटल जास्त दिसतो, पण हातात ${less} कमी येतात.`,
+  gainOver: (amount, other) => `${other} पेक्षा ${amount} जास्त.`,
+  localGood: (offer) => `स्थानिक ऑफर ${offer}/क्विंटल: घ्या, ती प्रत्येक बाजारापेक्षा चांगली आहे.`,
+  localLow: (offer, ask) => `स्थानिक ऑफर ${offer}/क्विंटल कमी आहे. किमान ${ask}/क्विंटल मागा.`,
   winsIf: (runner) => `${runner} तेव्हा फायदेशीर जेव्हा`,
-  moreFlips: (n) => `+${n} अजून, “तुमचे खर्च” मध्ये`,
-  listeningHint: "आता बोला: पीक, क्विंटल, गाव, भाव",
-  footer: "हे संदर्भ भाव आणि तुमच्या खर्चाच्या अंदाजावर आधारित आहेत. हमी भाव नाही.",
+  flipParams: {
+    vehicleRatePerKm: "ट्रक भाडे",
+    tripFixedCost: "फेरीचा ठराविक खर्च",
+    hamaliPerQtl: "हमाली",
+    commissionPct: "अडत",
+    mandiCessPct: "बाजार सेस",
+    transitShrinkagePct: "वजनघट",
+    quantityQtl: "तुमचा माल",
+    sharedTruckPoolQtl: "शेअर ट्रकमधील माल",
+  },
+  flipBelow: (v) => `${v} पेक्षा कमी असेल`,
+  flipAbove: (v) => `${v} पेक्षा जास्त असेल`,
+  flipAtLeast: (v) => `${v} किंवा जास्त असेल`,
+  flipAtMost: (v) => `${v} किंवा कमी असेल`,
+  localBuyer: "स्थानिक व्यापारी",
+  compareTitle: "बाजारांची तुलना",
+  compareHint: "भाव कुठे जातो ते पाहण्यासाठी बाजार दाबा.",
+  referencePrice: "संदर्भ भाव",
+  yourNet: "तुमचे निव्वळ",
+  advertised: "भाव",
+  deductions: {
+    gradeAdjustment: "दर्जा",
+    transitShrinkage: "वजनघट",
+    commission: "अडत",
+    mandiCess: "सेस",
+    hamali: "हमाली",
+    freight: "ट्रक",
+  },
+  bestNetLine: (name) => `${name} निव्वळ`,
+  axisNote: (from) => `खर्च दिसावा म्हणून मापन ${from} पासून सुरू होते.`,
+  trapTag: "सापळा",
+  summaryTitle: "पाठवण्यासाठी सारांश",
+  referenceData: "संदर्भ बाजारभाव",
+  estimatedNet: "अंदाजे निव्वळ कमाई",
+  sourceDemo: "डेमो भाव (उदाहरणादाखल, अधिकृत नाहीत)",
+  sourceLive: "Agmarknet चे ताजे भाव",
+  freshness: { FRESH: "ताजा", AGING: "जुना होत आहे", STALE: "जुना" },
+  daysOld: (n) => (n === 0 ? "आज" : `${n} दिवस जुना`),
+  asOf: "तारीख",
+  rewriteAi: "AI ने पुन्हा लिहा",
+  rewriting: "लिहित आहोत…",
+  byAi: "Gemini ने फक्त मोजलेल्या आकड्यांवरून पुन्हा लिहिले.",
+  aiRejected: "AI ने आम्ही न मोजलेला आकडा लिहिला, म्हणून नेहमीचा सारांश दाखवत आहोत.",
+  aiFailed: "AI सध्या उपलब्ध नाही. नेहमीचा सारांश दाखवत आहोत.",
+  copy: "कॉपी करा",
+  copied: "कॉपी झाले",
+  whatsapp: "WhatsApp वर पाठवा",
+  loading: "भाव लोड होत आहेत…",
+  noData: "या पिकाचे बाजारभाव उपलब्ध नाहीत.",
+  footer: "हे संदर्भ भाव आणि तुमच्या खर्च सेटिंगवर आधारित अंदाज आहेत. हमी भाव नाही.",
 };
 
 export const UI_TEXT: Readonly<Record<Language, UiText>> = { en, hi, mr };

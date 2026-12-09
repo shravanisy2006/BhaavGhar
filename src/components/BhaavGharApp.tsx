@@ -11,24 +11,19 @@ import type { MarketDataResult } from "@/data/marketData";
 import { getOrigin } from "@/data/origins";
 import { decide } from "@/engine/decide";
 import { formatRupees } from "@/lib/format";
+import { DEFAULT_SCENARIO, SCENARIOS, type Scenario } from "@/lib/scenarios";
 import { buildShareText } from "@/lib/shareText";
-import {
-  DecisionInputSchema,
-  LANGUAGES,
-  type Commodity,
-  type CostAssumptions,
-  type DecisionInputRaw,
-  type Language,
-} from "@/schemas/domain";
+import { DecisionInputSchema, type Commodity, type CostAssumptions, type DecisionInputRaw, type Language } from "@/schemas/domain";
 import { CostSliders } from "./CostSliders";
 import { ExplanationPanel, type AiState } from "./ExplanationPanel";
-import { FlipPoints } from "./FlipPoints";
-import { LANGUAGE_LABELS, UI_TEXT } from "./i18n";
-import { InputPanel, type FormState } from "./InputPanel";
-import { OptionBreakdown } from "./OptionBreakdown";
+import { HarvestBackdrop } from "./HarvestBackdrop";
+import { UI_TEXT } from "./i18n";
+import { DetailsCard, TellUsCard, type FormState } from "./InputPanel";
 import { ShareCard } from "./ShareCard";
-import { Card, Segmented } from "./ui";
-import { VerdictCard } from "./VerdictCard";
+import { TopBar } from "./TopBar";
+import { Card } from "./ui";
+import { optionName, VerdictHero } from "./VerdictHero";
+import { Waterfall } from "./Waterfall";
 
 interface Props {
   initialMarket: MarketDataResult;
@@ -38,24 +33,28 @@ interface Props {
 
 const toNumber = (s: string) => (s.trim() === "" ? Number.NaN : Number(s.replace(/,/g, "")));
 
+function formFromScenario(s: Scenario): FormState {
+  return {
+    commodity: s.commodity,
+    quantity: String(s.quantityQtl),
+    originId: s.originId,
+    grade: s.grade,
+    offer: s.localOfferPerQtl ? String(s.localOfferPerQtl) : "",
+    poolOn: s.sharedTruckPoolQtl !== undefined,
+    pool: String(s.sharedTruckPoolQtl ?? 100),
+  };
+}
+
 export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const [language, setLanguage] = useState<Language>("en");
-  const [form, setForm] = useState<FormState>({
-    commodity: initialMarket.commodity,
-    quantity: "50",
-    originId: "ausa",
-    grade: "FAQ",
-    offer: "",
-    poolOn: false,
-    pool: "100",
-  });
-  const [costs, setCosts] = useState<CostAssumptions>(() => defaultCosts(initialMarket.commodity));
-  const [markets, setMarkets] = useState<Partial<Record<Commodity, MarketDataResult>>>({
-    [initialMarket.commodity]: initialMarket,
-  });
+  const [form, setForm] = useState<FormState>(() => formFromScenario(DEFAULT_SCENARIO));
+  const [scenarioId, setScenarioId] = useState<Scenario["id"] | undefined>(DEFAULT_SCENARIO.id);
+  const [costs, setCosts] = useState<CostAssumptions>(() => defaultCosts(DEFAULT_SCENARIO.commodity));
+  const [markets, setMarkets] = useState<Partial<Record<Commodity, MarketDataResult>>>({ [initialMarket.commodity]: initialMarket });
   const [marketError, setMarketError] = useState<Partial<Record<Commodity, boolean>>>({});
   const [ai, setAi] = useState<{ key: string; state: AiState }>({ key: "", state: { status: "idle" } });
+  const [heroVisible, setHeroVisible] = useState(true);
 
   const t = UI_TEXT[language];
   const market = markets[form.commodity];
@@ -74,11 +73,21 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
     return () => controller.abort();
   }, [form.commodity, markets]);
 
-  const patchForm = useCallback((patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch })), []);
+  const patchForm = useCallback((patch: Partial<FormState>) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setScenarioId(undefined);
+  }, []);
 
   const changeCommodity = useCallback((commodity: Commodity) => {
     setForm((f) => ({ ...f, commodity }));
     setCosts(defaultCosts(commodity));
+    setScenarioId(undefined);
+  }, []);
+
+  const applyScenario = useCallback((s: Scenario) => {
+    setForm(formFromScenario(s));
+    setCosts(defaultCosts(s.commodity));
+    setScenarioId(s.id);
   }, []);
 
   const applyParsed = useCallback(
@@ -93,10 +102,10 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
         ...(i.localBuyerOfferPerQtl ? { offer: String(i.localBuyerOfferPerQtl) } : {}),
         ...(i.sharedTruckPoolQtl ? { poolOn: true, pool: String(i.sharedTruckPoolQtl) } : {}),
       }));
+      setScenarioId(undefined);
       if (i.detectedLanguage) setLanguage(i.detectedLanguage);
-      // On phones the verdict sits below the form: bring it into view.
-      if (r.missingFields.length === 0 && window.matchMedia("(max-width: 1023px)").matches) {
-        window.setTimeout(() => document.getElementById("verdict")?.scrollIntoView({ behavior: "smooth" }), 150);
+      if (r.missingFields.length === 0) {
+        window.setTimeout(() => document.getElementById("verdict")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
       }
     },
     [changeCommodity],
@@ -126,6 +135,16 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
     // inputKey captures every input that affects the verdict.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inputKey, market, origin]);
+
+  const winnerId = verdict?.winner.optionId;
+  // The mobile sticky bar only appears once the verdict card has scrolled out of view.
+  useEffect(() => {
+    const hero = document.getElementById("verdict");
+    if (!hero || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setHeroVisible(entry?.isIntersecting ?? false), { threshold: 0.15 });
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, [winnerId]);
 
   const freshness = useMemo(
     () => Object.fromEntries((market?.quotes ?? []).map((q) => [q.mandiId, classifyFreshness(q.asOfDate, now)] as const)),
@@ -157,15 +176,9 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
     }
   }
 
-  const sliders = (
-    <CostSliders
-      t={t}
-      costs={costs}
-      defaults={defaultCosts(form.commodity)}
-      onChange={(patch) => setCosts((c) => ({ ...c, ...patch }))}
-      onReset={() => setCosts(defaultCosts(form.commodity))}
-    />
-  );
+  // Provenance pill: the oldest reference date among the options being compared.
+  const compared = verdict ? [verdict.winner, verdict.runnerUp].flatMap((r) => (r?.quote ? [r.quote] : [])) : [];
+  const oldest = [...compared].sort((a, b) => a.asOfDate.localeCompare(b.asOfDate))[0];
 
   const shownExplanation = aiState.status === "done" ? aiState.result.explanation : template;
   const shareText =
@@ -174,86 +187,101 @@ export function BhaavGharApp({ initialMarket, nowIso, aiAvailable }: Props) {
           title: `BhaavGhar · ${form.quantity} ${t.qtl} ${COMMODITY_NAMES[language][form.commodity]} · ${origin.name}`,
         })
       : "";
+  const distances: Readonly<Record<string, number>> = origin?.distancesKm ?? {};
+  const sceneIndex = Math.max(0, SCENARIOS.findIndex((s) => s.id === scenarioId));
 
   return (
-    <div lang={language} className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-3 pt-4 pb-20 sm:px-5 sm:pt-6 lg:pb-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-extrabold text-leaf-700">BhaavGhar</h1>
-          <p className="text-sm font-semibold">MandiSetu · {t.tagline}</p>
-        </div>
-        <Segmented
-          label={t.languageLabel}
-          value={language}
-          onChange={setLanguage}
-          options={LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_LABELS[l] }))}
+    <>
+      <HarvestBackdrop sceneIndex={scenarioId ? sceneIndex : SCENARIOS.length} />
+      <div lang={language} className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-5 px-3 pt-4 pb-24 sm:px-6 sm:pt-6 lg:pb-10">
+        <TopBar
+          t={t}
+          language={language}
+          onLanguage={setLanguage}
+          activeScenario={scenarioId}
+          onScenario={applyScenario}
+          provenance={
+            market
+              ? { origin: market.origin, asOfDate: oldest?.asOfDate, freshness: oldest ? freshness[oldest.mandiId] : undefined }
+              : undefined
+          }
         />
-      </header>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
-          <InputPanel
-            t={t}
-            language={language}
-            form={form}
-            invalid={invalid}
-            onChange={patchForm}
-            onCommodityChange={changeCommodity}
-            onParsed={applyParsed}
-          />
-        </div>
-        <div className="flex flex-col gap-4">
-          {!market ? (
-            <Card>
-              <p>{marketError[form.commodity] ? t.noData : t.loading}</p>
-            </Card>
-          ) : verdict && template ? (
-            <>
-              <VerdictCard
+        {/* Mobile: one column, verdict first. Desktop: inputs left, verdict stage right. */}
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-6">
+          <div className="contents lg:flex lg:flex-col lg:gap-5">
+            <div className="max-lg:order-2">
+              <TellUsCard t={t} language={language} onParsed={applyParsed} />
+            </div>
+            <div className="max-lg:order-3">
+              <DetailsCard t={t} language={language} form={form} invalid={invalid} onChange={patchForm} onCommodityChange={changeCommodity} />
+            </div>
+            <div className="max-lg:order-4">
+              <CostSliders
                 t={t}
-                language={language}
+                costs={costs}
+                defaults={defaultCosts(form.commodity)}
                 verdict={verdict}
-                aiHeadline={aiState.status === "done" && aiState.result.method === "gemini" ? aiState.result.explanation.headline : undefined}
-                freshness={freshness}
-                distanceKm={verdict.winner.kind === "mandi" ? origin?.distancesKm[verdict.winner.optionId as keyof typeof origin.distancesKm] : undefined}
-                marketOrigin={market.origin}
-                fallbackReason={market.fallbackReason}
+                onChange={(patch) => {
+                  setCosts((c) => ({ ...c, ...patch }));
+                  setScenarioId(undefined);
+                }}
+                onReset={() => setCosts(defaultCosts(form.commodity))}
               />
-              <ExplanationPanel t={t} template={template} ai={aiState} aiAvailable={aiAvailable} onExplain={() => void explainWithAi()} />
-              <FlipPoints t={t} verdict={verdict} />
-              {sliders}
-              <OptionBreakdown t={t} options={verdict.ranked} distances={origin?.distancesKm ?? {}} freshness={freshness} />
-              <ShareCard t={t} text={shareText} />
-            </>
-          ) : (
-            <>
-              <Card>
-                <p className="text-chilli-600">{invalid.size ? t.fixInputs : t.noData}</p>
-              </Card>
-              {sliders}
-            </>
-          )}
+            </div>
+          </div>
+
+          <div className="contents lg:flex lg:flex-col lg:gap-5">
+            <div className="max-lg:order-1">
+              {!market ? (
+                <Card>
+                  <p>{marketError[form.commodity] ? t.noData : t.loading}</p>
+                </Card>
+              ) : verdict ? (
+                <VerdictHero
+                  t={t}
+                  verdict={verdict}
+                  distances={distances}
+                  aiHeadline={aiState.status === "done" && aiState.result.method === "gemini" ? aiState.result.explanation.headline : undefined}
+                />
+              ) : (
+                <Card>
+                  <p className="text-terracotta-ink">{invalid.size ? t.fixInputs : t.noData}</p>
+                </Card>
+              )}
+            </div>
+            {verdict && template ? (
+              <>
+                <div className="max-lg:order-5">
+                  <Waterfall t={t} verdict={verdict} />
+                </div>
+                <div className="max-lg:order-6">
+                  <ExplanationPanel t={t} template={template} ai={aiState} aiAvailable={aiAvailable} onExplain={() => void explainWithAi()} />
+                </div>
+                <div className="max-lg:order-7">
+                  <ShareCard t={t} text={shareText} />
+                </div>
+              </>
+            ) : null}
+          </div>
         </div>
 
+        <footer className="text-center text-xs text-sage">{t.footer}</footer>
       </div>
 
-      {verdict ? (
+      {verdict && !heroVisible ? (
         <a
           href="#verdict"
-          className="fixed inset-x-0 bottom-0 z-10 flex min-h-14 items-center justify-between gap-3 border-t-2 border-leaf-700 bg-white px-4 py-2 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] lg:hidden"
+          className="fixed inset-x-3 bottom-3 z-10 flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-forest/30 bg-card/95 px-4 py-2 shadow-[0_8px_24px_-8px_rgba(26,34,24,0.35)] backdrop-blur lg:hidden"
         >
-          <span className="truncate font-bold">
-            ✅ {verdict.winner.kind === "local" ? t.localOffer.split("(")[0] : verdict.winner.label}
-          </span>
-          <span className="shrink-0 text-lg font-extrabold text-leaf-700">
+          <span className="truncate font-bold">✅ {optionName(verdict.winner, t)}</span>
+          <span className="shrink-0 text-lg font-extrabold text-forest tabular-nums">
             {formatRupees(verdict.winner.netPerQtl)}
             <span className="text-sm">{t.perQtl}</span>
             {verdict.traps.length ? " ⚠️" : ""}
           </span>
         </a>
       ) : null}
-
-      <footer className="pb-6 text-center text-xs text-soil-900/70">{t.footer}</footer>
-    </div>
+    </>
   );
 }

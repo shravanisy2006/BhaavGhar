@@ -20,7 +20,7 @@ export function ShareCard({ t, text }: { t: UiText; text: string }) {
 
   return (
     <Card title={`📲 ${t.share}`}>
-      <pre className="max-h-72 overflow-auto rounded-xl bg-[#e7fbe0] p-3 font-sans text-sm leading-relaxed whitespace-pre-wrap">{text}</pre>
+      <pre className="max-h-72 overflow-auto rounded-2xl border border-line bg-[#eef6ea] p-3 font-sans text-sm leading-relaxed whitespace-pre-wrap">{text}</pre>
       <div className="mt-3 flex gap-2">
         <a
           href={whatsappShareUrl(text)}
@@ -33,7 +33,7 @@ export function ShareCard({ t, text }: { t: UiText; text: string }) {
         <button
           type="button"
           onClick={() => void copy()}
-          className="min-h-12 flex-1 rounded-xl border-2 border-soil-900/20 px-4 text-lg font-semibold"
+          className="min-h-12 flex-1 rounded-xl border border-line px-4 text-lg font-semibold hover:border-sage"
           aria-live="polite"
         >
           {copied ? `✓ ${t.copied}` : t.copy}

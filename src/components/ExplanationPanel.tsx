@@ -37,19 +37,19 @@ export function ExplanationPanel({ t, template, ai, aiAvailable, onExplain }: Pr
           <li key={p}>{p}</li>
         ))}
       </ul>
-      <p className="mt-3 rounded-lg bg-soil-50 p-3 text-sm">ℹ️ {shown.caution}</p>
+      <p className="mt-3 rounded-2xl border border-line bg-parchment p-3 text-sm">ℹ️ {shown.caution}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {aiAvailable ? (
           <button
             type="button"
             onClick={onExplain}
             disabled={ai.status === "loading" || ai.status === "done"}
-            className="min-h-11 rounded-xl border-2 border-leaf-700 px-4 font-semibold text-leaf-700 disabled:opacity-50"
+            className="min-h-11 rounded-xl border border-forest bg-forest-soft px-4 font-semibold text-forest transition-opacity disabled:opacity-50"
           >
             ✨ {ai.status === "loading" ? t.explaining : t.explainAi}
           </button>
         ) : null}
-        <p className="text-xs text-soil-900/70">{aiAvailable ? note : `${t.byTemplate} ${t.aiOff}`}</p>
+        <p className="text-xs text-sage">{aiAvailable ? note : `${t.byTemplate} ${t.aiOff}`}</p>
       </div>
     </Card>
   );

@@ -1,4 +1,5 @@
 import type { DeductionsPerQtl, FlipParameter } from "@/engine/types";
+import type { Scenario } from "@/lib/scenarios";
 import type { CostAssumptions, Freshness, Language, QualityGrade } from "@/schemas/domain";
 
 export interface UiText {
@@ -82,6 +83,22 @@ export interface UiText {
   noData: string;
   fixInputs: string;
   footer: string;
+  tryCase: string;
+  scenarios: Record<Scenario["id"], string>;
+  referencePrice: string;
+  estimateTag: string;
+  option: string;
+  waterfallTitle: string;
+  waterfallHint: string;
+  axisNote: string;
+  yourNet: string;
+  compareWith: string;
+  flipPoint: string;
+  flipNear: string;
+  flipMarker: string;
+  winsIf: (runner: string) => string;
+  moreFlips: (n: number) => string;
+  listeningHint: string;
 }
 
 const en: UiText = {
@@ -188,6 +205,28 @@ const en: UiText = {
   loading: "Loading prices…",
   noData: "No mandi prices available for this crop.",
   fixInputs: "Please check the highlighted fields.",
+  tryCase: "Try a case",
+  scenarios: {
+    "headline-trap": "Headline trap",
+    "local-offer": "Adatiya offer",
+    "shared-truck": "Shared truck",
+    "far-wins": "Far mandi wins",
+    "moist-onion": "Moist onion",
+  },
+  referencePrice: "Reference price",
+  estimateTag: "Estimate",
+  option: "Option",
+  waterfallTitle: "From advertised price to your net",
+  waterfallHint: "Each bar is a cost taken out of every quintal. Tap an option to compare.",
+  axisNote: "Scale starts above ₹0 so the costs are visible",
+  yourNet: "Your net",
+  compareWith: "Compare with",
+  flipPoint: "Flip point",
+  flipNear: "Close to the flip point",
+  flipMarker: "flip",
+  winsIf: (runner) => `${runner} wins if`,
+  moreFlips: (n) => `+${n} more in “Your costs”`,
+  listeningHint: "Speak now: crop, quintals, village, offer",
   footer: "Estimates from reference prices and your cost assumptions. Not a guaranteed price.",
 };
 
@@ -295,6 +334,28 @@ const hi: UiText = {
   loading: "भाव लोड हो रहे हैं…",
   noData: "इस फसल के मंडी भाव उपलब्ध नहीं हैं।",
   fixInputs: "कृपया चिह्नित जानकारी जाँचें।",
+  tryCase: "उदाहरण देखें",
+  scenarios: {
+    "headline-trap": "भाव का जाल",
+    "local-offer": "आढ़तिया ऑफ़र",
+    "shared-truck": "साझा ट्रक",
+    "far-wins": "दूर की मंडी बेहतर",
+    "moist-onion": "नम प्याज",
+  },
+  referencePrice: "संदर्भ भाव",
+  estimateTag: "अनुमान",
+  option: "विकल्प",
+  waterfallTitle: "दिखाए भाव से आपके शुद्ध तक",
+  waterfallHint: "हर पट्टी हर क्विंटल से कटने वाला खर्च है। तुलना के लिए कोई विकल्प दबाएँ।",
+  axisNote: "पैमाना ₹0 से ऊपर शुरू होता है ताकि खर्च दिखें",
+  yourNet: "आपका शुद्ध",
+  compareWith: "तुलना करें",
+  flipPoint: "जवाब बदलने का बिंदु",
+  flipNear: "जवाब बदलने के करीब",
+  flipMarker: "बदल",
+  winsIf: (runner) => `${runner} बेहतर होगा अगर`,
+  moreFlips: (n) => `+${n} और, “आपके खर्च” में`,
+  listeningHint: "अब बोलें: फसल, क्विंटल, गाँव, भाव",
   footer: "ये संदर्भ भावों और आपके खर्च के अनुमान पर आधारित हैं। पक्का भाव नहीं है।",
 };
 
@@ -402,10 +463,33 @@ const mr: UiText = {
   loading: "भाव लोड होत आहेत…",
   noData: "या पिकाचे बाजारभाव उपलब्ध नाहीत.",
   fixInputs: "कृपया खूण केलेली माहिती तपासा.",
+  tryCase: "उदाहरण पाहा",
+  scenarios: {
+    "headline-trap": "भावाचा सापळा",
+    "local-offer": "अडत्याची ऑफर",
+    "shared-truck": "शेअर ट्रक",
+    "far-wins": "दूरचा बाजार फायदेशीर",
+    "moist-onion": "ओलसर कांदा",
+  },
+  referencePrice: "संदर्भ भाव",
+  estimateTag: "अंदाज",
+  option: "पर्याय",
+  waterfallTitle: "दाखवलेल्या भावापासून तुमच्या निव्वळपर्यंत",
+  waterfallHint: "प्रत्येक पट्टी म्हणजे प्रत्येक क्विंटलमधून कापला जाणारा खर्च. तुलनेसाठी पर्याय दाबा.",
+  axisNote: "खर्च दिसावा म्हणून मापन ₹0 च्या वरून सुरू होते",
+  yourNet: "तुमचे निव्वळ",
+  compareWith: "तुलना करा",
+  flipPoint: "उत्तर बदलण्याचा बिंदू",
+  flipNear: "उत्तर बदलण्याच्या जवळ",
+  flipMarker: "बदल",
+  winsIf: (runner) => `${runner} तेव्हा फायदेशीर जेव्हा`,
+  moreFlips: (n) => `+${n} अजून, “तुमचे खर्च” मध्ये`,
+  listeningHint: "आता बोला: पीक, क्विंटल, गाव, भाव",
   footer: "हे संदर्भ भाव आणि तुमच्या खर्चाच्या अंदाजावर आधारित आहेत. हमी भाव नाही.",
 };
 
 export const UI_TEXT: Readonly<Record<Language, UiText>> = { en, hi, mr };
 
 export const LANGUAGE_LABELS: Readonly<Record<Language, string>> = { en: "English", hi: "हिंदी", mr: "मराठी" };
+export const LANGUAGE_SHORT: Readonly<Record<Language, string>> = { en: "EN", hi: "हिं", mr: "म" };
 export const SPEECH_LOCALES: Readonly<Record<Language, string>> = { en: "en-IN", hi: "hi-IN", mr: "mr-IN" };

@@ -35,9 +35,9 @@ It turns a price list into **one clear, defensible decision**:
 - **Voice or text, in English, हिंदी or मराठी**, with confirmation chips before anything is computed.
 - **WhatsApp share card:** a plain-text summary with the date stamp and estimate disclaimer.
 
-| Hindi, from a spoken/typed sentence | Marathi, onion with moisture |
-|---|---|
-| ![Hindi verdict on mobile](docs/screenshots/mobile-hindi.png) | ![Marathi verdict on mobile](docs/screenshots/mobile-marathi.png) |
+| The headline trap, on a phone | Marathi: moist onion from Niphad | A slider at its flip point |
+|---|---|---|
+| ![Headline trap verdict on mobile](docs/screenshots/mobile-trap.png) | ![Marathi verdict on mobile](docs/screenshots/mobile-marathi.png) | ![Freight slider pulsing at the flip point](docs/screenshots/flip-point.png) |
 
 ---
 
@@ -56,20 +56,21 @@ template explanations). To enable Gemini, set `GEMINI_API_KEY` in `.env.local`.
 
 ## 3-minute demo script
 
-1. **The trap.** The page opens on *50 qtl soybean from Ausa*. The verdict is **Latur APMC,
+1. **The trap.** The page opens on the *Headline trap* scenario: 50 qtl soybean from Ausa. The verdict is **Latur APMC,
    ≈ ₹4,234/qtl**. Pune shows ₹200/qtl more but pays **₹2,749 less**, so it is flagged
    as a price trap.
-2. **Why.** "Where the money goes" shows Pune's ₹284/qtl freight against Latur's ₹36.
+2. **Why.** The waterfall peels Pune's ₹4,650 down through ₹284/qtl of freight, next to Latur's ₹36.
    "What would change the answer" says Pune wins only below **₹31.1/km** truck hire, or from **65 qtl**.
-3. **Sliders.** Drag *Truck hire* below ₹31/km and watch the verdict flip to Pune, then reset.
+3. **Flip point.** Drag *Truck hire* towards ₹31/km: the slider turns terracotta and pulses as it nears the flip point. Cross it and the verdict card pulses and flips to Pune. Then reset.
 4. **Shared truck.** Tick *Share a truck* with 100 qtl: the bill is split, and Pune now pays more.
 5. **Local offer.** Enter 4150: "Too low. Ask for at least ₹4,234/qtl."
 6. **Voice / Hindi.** Say or type *"मेरे पास ५० क्विंटल सोयाबीन है, औसा से, व्यापारी का भाव 4150 है"*.
    Chips confirm the fields and the whole app switches to Hindi.
-7. **Honesty.** Point at the badges: *Demo prices (illustrative)* and the freshness badge.
+7. **Scenario pills.** Tap *Adatiya offer*, *Shared truck*, *Far mandi wins* and *Moist onion* in turn to show each story in one tap.
+8. **Honesty.** Point at the badges: *Demo prices (illustrative)* and the freshness badge.
    Then *Explain with AI*: Gemini rewrites the explanation, but any number it invents is rejected.
-8. **Share.** The WhatsApp card carries the verdict, date stamp and disclaimer.
-9. **Counter-example.** Switch to *tur*: from Ausa, the farther Pune market really does pay
+9. **Share.** The WhatsApp card carries the verdict, date stamp and disclaimer.
+10. **Counter-example.** The *Far mandi wins* pill (tur): from Ausa, the farther Pune market really does pay
    more, and the app says so. It is not biased towards the nearest mandi.
 
 ---
@@ -106,10 +107,10 @@ src/
   engine/       Pure, deterministic money logic: no I/O, no React, no LLM
   data/         Mandis, origins + distance matrix, default costs, snapshot, freshness, live fetch
   ai/           Sanitizer, rule parser, facts sheet, templates, number guard, Gemini adapter
-  lib/          Env validation, HTTP helpers (size-capped body, error codes), rate limit, formatting
+  lib/          Env validation, HTTP helpers, rate limit, formatting, scenarios, waterfall + flip-gauge helpers
   app/          Next.js page + API routes (parse, decide, market, health)
-  components/   Mobile-first UI; renders engine output, never computes rupees itself
-tests/          157 Vitest unit tests (engine, data, AI, API routes, helpers)
+  components/   Mobile-first UI and animations; renders engine output, never computes rupees itself
+tests/          165 Vitest unit tests (engine, data, AI, API routes, helpers)
 ```
 
 The engine is plain TypeScript, so the **same code** runs in the browser (instant sliders) and
@@ -178,13 +179,44 @@ Gemini does exactly two jobs, and the app works fully without it.
 
 Default model: `gemini-3.6-flash` (configurable with `GEMINI_MODEL`).
 
-## The screen
+## Design: warm, light, problem-first
 
-One mobile-first page, in English, हिंदी and मराठी: **Tell us** (text or voice, chips) →
-**Verdict card** (trap, local check, source and freshness badges) → **In simple words** →
-**What would change the answer** → **Your costs** (sliders) → **Where the money goes** →
-**Share on WhatsApp**. On phones, a sticky bar keeps the live verdict visible while sliders move.
-Large touch targets, labelled controls, `aria-live` verdict, high-contrast colours.
+An editorial, sunlit look rather than a SaaS dashboard: cream canvas (`#FAF8F3`), white and
+parchment cards with 1px `#E5DEC9` borders, earth-charcoal ink (`#1A2218`), **harvest forest
+green** (`#1E5631`) for the winning choice, **terracotta** (`#C85A17`, darkened to `#9E4210`
+for small text contrast) for traps, costs and staleness, and **sage** (`#4A6352`) for metadata.
+Serif display headings, tabular numbers.
+
+**Layout.** Top bar: BhaavGhar mark + *MANDISETU*, one-tap **scenario pills** (including the
+**Headline trap** demo), **EN / हिं / म** toggle, and a data provenance and freshness pill.
+Desktop: inputs and cost sliders on the left, the verdict stage on the right. Phones: the
+**verdict comes first**, then the inputs. A floating verdict bar appears once the hero scrolls away.
+
+**Verdict stage.** One answer: net ₹/qtl and total in hand (marked *Estimate*), a
+head-to-head table (*Reference price* vs *Your net*) with the trap row highlighted, the trap
+and local-offer callouts, and the **flip point** callout. Then the **waterfall** (advertised →
+freight, commission, hamali, cess, weight loss → net) for the winner next to the trap, on a
+shared, clearly labelled scale. Then the plain-language explanation and the WhatsApp card.
+
+**Background.** An original, hand-built SVG scene of farmers harvesting a field
+(`HarvestBackdrop`), at about 9% visual weight, faded into the canvas with a radial vignette, so
+text and cards stay fully legible. Decorative only: `aria-hidden`, no pointer events.
+
+**Purposeful motion** (CSS only, no animation library):
+
+| Motion | What it tells the farmer |
+|---|---|
+| Slow field drift, scroll parallax, and a shift when a scenario is picked | The scene is alive but never competes with the numbers |
+| Waterfall bars peel away step by step, and glide when inputs change | Where the headline price goes, cost by cost |
+| Count-up on the net price | The answer has been recalculated |
+| Verdict card pulses when the winner changes | The answer flipped |
+| Slider turns terracotta, pulses, and shows a marker near its flip point | "You're about to change the answer" |
+| Listening ring and waveform on the mic button | Voice capture is on |
+
+Every animation is disabled under `prefers-reduced-motion: reduce`.
+
+Accessibility: large touch targets, labelled controls, radio-group semantics for pills,
+`aria-live` verdict, text alternatives for every chart, contrast-checked colours.
 
 ---
 
@@ -209,10 +241,11 @@ npm run check          # typecheck (strict) + ESLint + all unit tests
 npm run test:coverage  # coverage report
 ```
 
-- **157 unit tests**, about 99% line coverage of `engine`, `data`, `ai`, `lib` and `schemas`.
+- **165 unit tests**, about 99% line coverage of `engine`, `data`, `ai`, `lib` and `schemas`.
 - **Engine:** hand-worked rupee calculations, the deduction identity for every grade, flip points
   verified by recomputing both sides, pooling, ties, purity.
-- **Demo scenarios are locked by tests**, so a data edit cannot silently break the demo.
+- **Demo scenarios and scenario pills are locked by tests**, so a data edit cannot silently break the demo.
+- **Charts are tested too:** waterfall steps always land exactly on the engine's net; flip-gauge markers and proximity are checked.
 - **AI:** a fake Gemini covers valid output, injected fields, invented numbers (including Devanagari
   digits), malformed JSON and model errors. No test calls the network.
 - **API routes:** validation errors, oversized and streamed bodies, rate limiting, unknown origin,

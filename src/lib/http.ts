@@ -36,18 +36,47 @@ export function apiOk(body: unknown): NextResponse {
 
 type BodyResult<T> = { ok: true; data: T } | { ok: false; response: NextResponse };
 
+/**
+ * Read the body as UTF-8 text, stopping as soon as it exceeds `limit` bytes.
+ * Returns null when too large. Never buffers more than the limit, even when
+ * the client omits or lies about Content-Length.
+ */
+export async function readBodyWithLimit(request: Request, limit: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 /** Read a JSON body with a hard size cap, then validate it against a schema. */
 export async function readJsonBody<T>(request: Request, schema: z.ZodType<T>): Promise<BodyResult<T>> {
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > MAX_BODY_BYTES) return { ok: false, response: apiError("BODY_TOO_LARGE") };
 
-  let text: string;
+  let text: string | null;
   try {
-    text = await request.text();
+    text = await readBodyWithLimit(request, MAX_BODY_BYTES);
   } catch {
     return { ok: false, response: apiError("INVALID_JSON") };
   }
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return { ok: false, response: apiError("BODY_TOO_LARGE") };
+  if (text === null) return { ok: false, response: apiError("BODY_TOO_LARGE") };
 
   let json: unknown;
   try {

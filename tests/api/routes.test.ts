@@ -59,6 +59,23 @@ describe("POST /api/parse", () => {
     expect(res.status).toBe(413);
   });
 
+  it("stops reading a body that hides its size (no Content-Length)", async () => {
+    const big = new TextEncoder().encode(JSON.stringify({ text: "a".repeat(50_000) }));
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < big.length; i += 1024) controller.enqueue(big.slice(i, i + 1024));
+        controller.close();
+      },
+    });
+    const req = new Request("http://localhost/api/parse", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": "10.9.9.9" },
+      body: stream,
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+    expect((await parsePOST(req)).status).toBe(413);
+  });
+
   it("rate-limits a single client", async () => {
     const statuses: number[] = [];
     for (let i = 0; i < 22; i += 1) statuses.push((await parsePOST(post({ text: "soybean" }, "203.0.113.9"))).status);

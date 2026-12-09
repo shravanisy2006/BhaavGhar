@@ -25,8 +25,12 @@ export class RateLimiter {
   }
 }
 
-/** Best-effort client key from proxy headers. */
+/**
+ * Best-effort client key from proxy headers. Behind one trusted proxy (e.g. Cloud
+ * Run's front end), the proxy appends the real client IP as the LAST entry of
+ * X-Forwarded-For; earlier entries are client-controlled and easy to spoof.
+ */
 export function clientKey(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const forwarded = headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   return forwarded || headers.get("x-real-ip") || "unknown";
 }

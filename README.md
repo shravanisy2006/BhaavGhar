@@ -4,55 +4,46 @@
 
 > The headline mandi price is not what a farmer takes home.
 
-Platforms like eNAM and Agmarknet show headline mandi prices. A smallholder deciding
-where to sell also pays freight, loading and unloading (*hamali*), commission
-(*adatiya*), mandi cess, and loses weight in transit. BhaavGhar subtracts all of that and
-gives **one clear, defensible verdict**: where to sell, roughly how much you take home, and
-when a higher headline price is actually a net-income trap.
-
 Built solo for **PromptWars HackAegis, PS2: MANDISETU**.
+
+![BhaavGhar on desktop: Latur APMC recommended, Pune flagged as a price trap](docs/screenshots/desktop.png)
 
 ---
 
-## Design principles
+## The problem
 
-| Principle | How it is enforced |
+Platforms like eNAM and Agmarknet show **headline mandi prices**. A smallholder choosing
+where to sell also pays freight, loading and unloading (*hamali*), commission (*adatiya*),
+mandi cess, and loses weight in transit. A mandi 300 km away that shows ₹200/qtl more can
+easily pay **less** once the truck is paid for. Small lots make it worse, because a
+truck costs the same whether it is full or not.
+
+## What BhaavGhar does
+
+It turns a price list into **one clear, defensible decision**:
+
+- **Single verdict:** where to sell, the estimated net ₹/qtl, and the total in hand.
+- **Trap reveal:** names any mandi whose higher advertised price actually pays less.
+- **Local buyer counter-check:** take the adatiya's farm-gate offer, or the minimum to ask for.
+- **Flip points:** exactly what would change the answer (*"Pune wins only if truck hire
+  drops below ₹31.1/km, or your lot reaches 65 qtl"*).
+- **Shared truck / FPO split:** pooling quintals splits the truck bill and can flip the verdict.
+- **Live cost sliders:** freight, trip cost, truck size, hamali, commission, cess, transit
+  loss. The verdict updates instantly.
+- **Grade adjustment:** good, average/moist or below-average lots are priced within the
+  day's min–modal band, clearly marked as the farmer's own estimate.
+- **Voice or text, in English, हिंदी or मराठी**, with confirmation chips before anything is computed.
+- **WhatsApp share card:** a plain-text summary with the date stamp and estimate disclaimer.
+
+| Hindi, from a spoken/typed sentence | Marathi, onion with moisture |
 |---|---|
-| **The LLM never does arithmetic** | Every rupee is computed by pure, unit-tested functions in `src/engine/`. Gemini only parses input and explains results. |
-| **Verified vs estimated, always visible** | Market quotes carry `source`, `sourceKind`, `asOfDate`, and a freshness badge. Net realizations are labelled *estimates*. |
-| **Every boundary is validated** | Zod schemas (`src/schemas/domain.ts`) guard forms, API bodies, Gemini output and live data. Unknown fields are rejected. |
-| **Works offline, works without a key** | A bundled market snapshot means the demo never depends on an external API. With no Gemini key, rule-based fallbacks take over. |
-| **No secrets in code** | Keys are read server-side from environment variables only (`src/lib/env.ts`), never sent to the browser. |
+| ![Hindi verdict on mobile](docs/screenshots/mobile-hindi.png) | ![Marathi verdict on mobile](docs/screenshots/mobile-marathi.png) |
 
-## Tech stack
+---
 
-- **Next.js 16** (App Router) + **React 19** + **TypeScript 6** (strict, `noUncheckedIndexedAccess`)
-- **Tailwind CSS 4**, mobile-first
-- **Zod 4** for schema validation
-- **Vitest 5** for unit tests (with V8 coverage)
-- **Google Gen AI SDK** (`@google/genai`), called from server routes only
-- Security headers (CSP, `X-Frame-Options`, `Permissions-Policy`) in `next.config.ts`
+## Quick start
 
-One codebase, one `npm install`, one dev server.
-
-## Project structure
-
-```
-src/
-  app/            Next.js routes (pages + API routes)
-    api/health/   Liveness check (capability flags only, no secrets)
-  engine/         Pure decision logic: net realization, ranking, flip point
-  data/           Market snapshot, distance matrix, defaults, freshness
-  ai/             Gemini intent parser + explainer (schema-validated, with fallbacks)
-  components/     Mobile-first UI components
-  lib/            Server environment validation
-  schemas/        Zod domain contracts shared by every layer
-tests/            Vitest unit tests
-```
-
-## Getting started
-
-Requires **Node.js 22.12+** (check with `node -v`).
+Requires **Node.js 22.12+** (`node -v`).
 
 ```bash
 npm install
@@ -60,46 +51,75 @@ cp .env.example .env.local      # Windows PowerShell: Copy-Item .env.example .en
 npm run dev                      # http://localhost:3000
 ```
 
-The app runs fully without any keys. To enable Gemini, put your key in `.env.local`:
+The app runs fully **without any API keys** (bundled market snapshot, rule-based parsing,
+template explanations). To enable Gemini, set `GEMINI_API_KEY` in `.env.local`.
+
+## 3-minute demo script
+
+1. **The trap.** The page opens on *50 qtl soybean from Ausa*. The verdict is **Latur APMC,
+   ≈ ₹4,234/qtl**. Pune shows ₹200/qtl more but pays **₹2,749 less**, so it is flagged
+   as a price trap.
+2. **Why.** "Where the money goes" shows Pune's ₹284/qtl freight against Latur's ₹36.
+   "What would change the answer" says Pune wins only below **₹31.1/km** truck hire, or from **65 qtl**.
+3. **Sliders.** Drag *Truck hire* below ₹31/km and watch the verdict flip to Pune, then reset.
+4. **Shared truck.** Tick *Share a truck* with 100 qtl: the bill is split, and Pune now pays more.
+5. **Local offer.** Enter 4150: "Too low. Ask for at least ₹4,234/qtl."
+6. **Voice / Hindi.** Say or type *"मेरे पास ५० क्विंटल सोयाबीन है, औसा से, व्यापारी का भाव 4150 है"*.
+   Chips confirm the fields and the whole app switches to Hindi.
+7. **Honesty.** Point at the badges: *Demo prices (illustrative)* and the freshness badge.
+   Then *Explain with AI*: Gemini rewrites the explanation, but any number it invents is rejected.
+8. **Share.** The WhatsApp card carries the verdict, date stamp and disclaimer.
+9. **Counter-example.** Switch to *tur*: from Ausa, the farther Pune market really does pay
+   more, and the app says so. It is not biased towards the nearest mandi.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Farmer: voice / text / form] --> UI[Next.js UI<br/>src/components]
+  UI -->|sentence| P[/POST /api/parse/]
+  P --> S[sanitize] --> G1{Gemini?}
+  G1 -->|yes| GP[Gemini JSON<br/>strict Zod schema]
+  G1 -->|no / invalid| RP[Rule parser<br/>en / hi / mr]
+  GP --> CH[Confirmation chips]
+  RP --> CH
+  UI -->|commodity| M[/GET /api/market/]
+  M --> D[Data layer<br/>snapshot or live Agmarknet<br/>+ provenance + freshness]
+  CH --> E[Deterministic engine<br/>src/engine, runs in browser]
+  D --> E
+  E --> V[Verdict, traps, local check,<br/>flip points]
+  V --> T[Template explanation<br/>en / hi / mr]
+  V -->|Explain with AI| X[/POST /api/decide/]
+  X --> E2[Engine re-run on server] --> F[Facts sheet] --> G2[Gemini rephrase]
+  G2 --> NG{Number guard}
+  NG -->|all numbers grounded| OUT[AI explanation]
+  NG -->|invented number| T
+```
+
+**Separation of concerns**
 
 ```
-GEMINI_API_KEY=your-key-here
+src/
+  schemas/      Zod domain contracts shared by every layer (strict, no unknown fields)
+  engine/       Pure, deterministic money logic: no I/O, no React, no LLM
+  data/         Mandis, origins + distance matrix, default costs, snapshot, freshness, live fetch
+  ai/           Sanitizer, rule parser, facts sheet, templates, number guard, Gemini adapter
+  lib/          Env validation, HTTP helpers (size-capped body, error codes), rate limit, formatting
+  app/          Next.js page + API routes (parse, decide, market, health)
+  components/   Mobile-first UI; renders engine output, never computes rupees itself
+tests/          157 Vitest unit tests (engine, data, AI, API routes, helpers)
 ```
 
-### Scripts
+The engine is plain TypeScript, so the **same code** runs in the browser (instant sliders) and
+on the server (`/api/decide` recomputes everything and never trusts a client-sent verdict).
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Start the dev server |
-| `npm run build` / `npm start` | Production build and serve |
-| `npm test` | Run all unit tests |
-| `npm run test:coverage` | Tests with coverage report |
-| `npm run typecheck` | TypeScript strict check |
-| `npm run lint` | ESLint (Next.js + TypeScript rules) |
-| `npm run check` | Typecheck + lint + test in one go |
-
-## Environment variables
-
-| Variable | Required | Purpose |
-|---|---|---|
-| `GEMINI_API_KEY` | No | Enables Gemini parsing and explanations |
-| `GEMINI_MODEL` | No | Gemini model id (default `gemini-3.6-flash`) |
-| `MARKET_DATA_MODE` | No | `snapshot` (default) or `live-with-fallback` |
-| `DATA_GOV_IN_API_KEY` | No | Only for live Agmarknet data via data.gov.in |
-
-## Build progress
-
-- [x] Step 1: Stack and project setup
-- [x] Step 2: Repository structure, config, security headers, domain schemas, tests
-- [x] Step 3: Deterministic net-realization & flip-point engine
-- [x] Step 4: Market data layer with provenance & staleness
-- [x] Step 5: Gemini intent parser & multilingual explainer
-- [x] Step 6: Verdict UI, sliders, local-offer check, voice input, share card
-- [ ] Step 7: Final checks and full documentation
+---
 
 ## How the engine decides
 
-All rupee figures come from pure functions in `src/engine/`, never from the LLM.
+Every rupee comes from pure functions in `src/engine/`, never from the LLM.
 
 For each mandi (the farmer takes the lot to market):
 
@@ -111,116 +131,157 @@ freight      = vehicles × (trip fixed cost + ₹/km × distance) × (your qtl �
 take-home    = gross − commission % − cess % − hamali × quantity − freight
 ```
 
-A local buyer's offer is simply offer × quantity (farm-gate, buyer collects).
+A local buyer's offer is offer × quantity (farm gate, the buyer collects).
 
 Per-quintal deductions are itemized so that **headline − deductions = net** holds exactly,
-which the tests check for every grade.
+which the tests check for every grade. Ties are broken deterministically (nearer, then by id).
 
-**Flip points.** For the winner and runner-up, the engine finds the value of each input at
-which the runner-up would overtake, holding everything else fixed. Take-home is linear in
+**Flip points.** For the winner and the runner-up, the engine finds the value of each input
+at which the runner-up would overtake, holding everything else fixed. Take-home is linear in
 every cost assumption, so those thresholds are solved exactly. Lot size and shared-truck
-pool size change the number of vehicles, so they are scanned in whole quintals. Example
-from the tests: *Pune beats Latur only if freight drops below ₹30.16/km, or the lot (or a
-shared truck) reaches 40 qtl.*
+size change the number of vehicles (a step function), so they are scanned in whole quintals.
 
 ## Market data
 
 | Piece | Where | Notes |
 |---|---|---|
 | Mandis | `src/data/mandis.ts` | Latur, Pune, Solapur, Akola, Nashik, Kolhapur APMCs |
-| Origins + distances | `src/data/origins.ts` | 7 taluka towns; approximate road km to every mandi, bundled (no routing API) |
+| Origins + distances | `src/data/origins.ts` | 8 taluka towns; approximate road km to every mandi, bundled (no routing API) |
 | Default costs | `src/data/defaults.ts` | Typical per-crop starting values for every slider; all editable |
-| Snapshot | `src/data/snapshot.json` | 20 illustrative quotes, schema-validated at load |
+| Snapshot | `src/data/snapshot.json` | 20 illustrative quotes across 5 crops, schema-validated at load |
 | Live data (optional) | `src/data/agmarknet.ts` | data.gov.in Agmarknet daily prices, server-side only |
 
-**Provenance.** Every quote carries `source`, `sourceKind` (`snapshot` / `live`), `mandiName`,
-`gradeBasis`, `unit`, `minPrice`, `modalPrice`, `maxPrice` and `asOfDate`.
+- **Provenance.** Every quote carries `source`, `sourceKind` (`snapshot` / `live`),
+  `mandiName`, `gradeBasis`, `unit` (₹/quintal), `minPrice`, `modalPrice`, `maxPrice`, `asOfDate`.
+- **Freshness** in Indian calendar days: **Fresh** (0–1 days), **Aging** (2), **Stale** (more than 2),
+  with a warning badge. The snapshot is dated, so it honestly turns stale over time.
+- **Live with fallback.** With `MARKET_DATA_MODE=live-with-fallback` and a `DATA_GOV_IN_API_KEY`,
+  live quotes replace snapshot quotes mandi by mandi, each keeping its own source label.
+  Any failure (no key, timeout, HTTP error, malformed response, no matching records) falls
+  back to the snapshot and reports why. The API key never appears in logs or errors.
 
-**Freshness** is counted in Indian calendar days: **Fresh** (0–1 days old), **Aging**
-(2 days), **Stale** (more than 2 days). The snapshot is dated, so it honestly turns stale
-over time rather than pretending to be current.
-
-**Live mode with fallback.** With `MARKET_DATA_MODE=live-with-fallback` and a
-`DATA_GOV_IN_API_KEY`, the server fetches today's Maharashtra quotes. Live quotes replace
-snapshot quotes mandi by mandi, and each quote keeps its own source label. Any failure
-(no key, timeout, HTTP error, malformed response, no matching records) falls back to the
-snapshot and reports the reason; the API key never appears in logs or errors.
-
-**Demo scenarios** (locked by `tests/data/demoScenarios.test.ts`):
-
-- *50 qtl soybean from Ausa*: Pune shows ₹200/qtl more than Latur but pays ₹2,748 less in
-  total. Pune would only win below ₹31.13/km freight or from a 65 qtl lot. A full shared
-  truck (100 qtl) flips the verdict to Pune.
-- *50 qtl tur from Ausa*: here the farther Pune market genuinely pays more, so the app
-  says so.
-
-## AI layer (Gemini) and its guardrails
+## AI layer (Gemini) and guardrails
 
 Gemini does exactly two jobs, and the app works fully without it.
 
 | Job | With Gemini | Without a key, or if Gemini fails |
 |---|---|---|
-| Read a farmer's sentence (English / Hindi / Marathi) into fields | `src/ai/intentParser.ts` | Deterministic rule parser (`src/ai/ruleParser.ts`) |
-| Explain the verdict in plain language | `src/ai/explainer.ts` | Hand-written templates in all three languages (`src/ai/templates.ts`) |
+| Read a farmer's sentence into fields | `src/ai/intentParser.ts` | Rule parser (`src/ai/ruleParser.ts`) |
+| Explain the verdict in plain language | `src/ai/explainer.ts` | Templates in en/hi/mr (`src/ai/templates.ts`) |
 
-**Guardrails**
+1. **No arithmetic by the model.** Engine results become a *facts sheet* of pre-formatted values; Gemini may only rephrase it.
+2. **Number guard.** Every number in Gemini's text (Western or Devanagari digits) must already be in the facts sheet. One invented number rejects the whole answer.
+3. **Strict schemas.** Gemini answers in JSON against a schema generated from Zod, then is re-validated with `.strict()` schemas. Extra fields (e.g. an injected `netPrice`) are rejected.
+4. **Untrusted input.** Farmer text is normalized, stripped of control characters and angle brackets, length-capped, wrapped in `<farmer_message>` tags, and declared as data in the system prompt.
+5. **Confirm before compute.** Parsed fields are shown as chips. Numbers the model inferred from words (पचास → 50) are flagged "check".
+6. **The disclaimer is never AI-written.** The caution line (estimate, date, staleness, demo-data label) always comes from the template.
 
-1. **No arithmetic by the model.** The engine's results are turned into a *facts sheet* of
-   pre-formatted values (`src/ai/facts.ts`). Gemini may only rephrase it.
-2. **Number guard.** Every number in Gemini's explanation (Western or Devanagari digits)
-   must already be in the facts sheet. One invented number rejects the whole answer and the
-   template is used (`src/ai/numberGuard.ts`).
-3. **Strict schemas.** Gemini is asked for JSON against a schema generated from Zod, and its
-   reply is validated again with `.strict()` Zod schemas. Extra or out-of-range fields reject it.
-4. **Untrusted input.** Farmer text is normalized, stripped of control characters and angle
-   brackets, length-capped, wrapped in `<farmer_message>` tags and declared as data in the
-   system prompt (`src/ai/sanitize.ts`).
-5. **Confirm before compute.** Parsed fields come back as chips for the farmer to confirm.
-   Numbers the model inferred from words (e.g. "पचास" → 50) are flagged as unverified.
-6. **The disclaimer is never AI-written.** The caution line (estimate, data date, staleness,
-   demo-data label) always comes from the template.
-
-### API routes
-
-| Route | Purpose |
-|---|---|
-| `POST /api/parse` `{ text }` | Sentence → fields to confirm. Never computes prices. |
-| `POST /api/decide` `{ input, language }` | Server fetches market data, runs the engine, explains. Never trusts a client-sent verdict. |
-| `GET /api/health` | Capability flags only |
-
-Both POST routes cap the body at 8 KB, validate with strict schemas, rate-limit per client,
-and return error codes with field names only (no stack traces or echoed values).
+Default model: `gemini-3.6-flash` (configurable with `GEMINI_MODEL`).
 
 ## The screen
 
-One mobile-first page (`src/components/`), in English, हिंदी and मराठी.
+One mobile-first page, in English, हिंदी and मराठी: **Tell us** (text or voice, chips) →
+**Verdict card** (trap, local check, source and freshness badges) → **In simple words** →
+**What would change the answer** → **Your costs** (sliders) → **Where the money goes** →
+**Share on WhatsApp**. On phones, a sticky bar keeps the live verdict visible while sliders move.
+Large touch targets, labelled controls, `aria-live` verdict, high-contrast colours.
 
-1. **Tell us** (`InputPanel`): type or speak (Web Speech API, `en-IN` / `hi-IN` / `mr-IN`)
-   a sentence like *"50 quintal soybean Ausa se, local offer 4150"*. Parsed fields appear as
-   chips; numbers the AI inferred are marked "check". The app switches to the language
-   the farmer used. Every field can also be set by hand.
-2. **Verdict card** (`VerdictCard`): the best option, estimated ₹/qtl and total in hand,
-   the **price trap** (a higher advertised price that pays less), the **local offer check**
-   (take it, or the minimum to ask for), and badges for data source and freshness.
-3. **In simple words** (`ExplanationPanel`): the template explanation instantly; an
-   optional "Explain with AI" button asks Gemini through `/api/decide`.
-4. **What would change the answer** (`FlipPoints`): every flip point for the runner-up.
-5. **Your costs** (`CostSliders`): freight, trip cost, truck size, hamali, commission,
-   cess and transit loss. The engine runs in the browser, so the verdict updates instantly.
-6. **Where the money goes** (`OptionBreakdown`): advertised − costs = net for every option,
-   with cost bars on a shared scale.
-7. **Share on WhatsApp** (`ShareCard`): plain-text summary with the date stamp and
-   disclaimer, a `wa.me` link and a Copy button.
+---
 
-On phones a sticky bar keeps the current verdict visible while sliders move.
+## Security
+
+| Area | Measure |
+|---|---|
+| Secrets | Read server-side only (`src/lib/env.ts`, `server-only`), validated with Zod; error messages name the variable, never its value. `.env*` is git- and docker-ignored. |
+| Input validation | Every API body and query is validated with strict Zod schemas; unknown fields are rejected. The engine re-validates its own input. |
+| Request limits | Bodies are capped at 8 KB **while streaming** (even without Content-Length); per-client rate limits on every API route. |
+| Error handling | Responses carry an error code and field names only: no stack traces, no echoed values. |
+| Prompt injection | Sanitized, delimited user text; strict output schemas; number guard; rules fallback. |
+| Trust boundary | `/api/decide` fetches prices and runs the engine itself; it never accepts a client-sent verdict. |
+| HTTP headers | CSP (`connect-src 'self'`, `frame-ancestors 'none'`), HSTS, X-Frame-Options, nosniff, Referrer-Policy, COOP, Permissions-Policy (microphone for our own origin only). |
+| Dependencies | `npm audit` clean; CI fails on high-severity production advisories. |
+| Container | Multi-stage image, runs as a non-root user, secrets injected at runtime. |
+
+## Testing and quality
+
+```bash
+npm run check          # typecheck (strict) + ESLint + all unit tests
+npm run test:coverage  # coverage report
+```
+
+- **157 unit tests**, about 99% line coverage of `engine`, `data`, `ai`, `lib` and `schemas`.
+- **Engine:** hand-worked rupee calculations, the deduction identity for every grade, flip points
+  verified by recomputing both sides, pooling, ties, purity.
+- **Demo scenarios are locked by tests**, so a data edit cannot silently break the demo.
+- **AI:** a fake Gemini covers valid output, injected fields, invented numbers (including Devanagari
+  digits), malformed JSON and model errors. No test calls the network.
+- **API routes:** validation errors, oversized and streamed bodies, rate limiting, unknown origin,
+  rejected client-sent verdicts.
+- **CI:** GitHub Actions runs checks, coverage, audit and a production build on every push.
+
+## Deployment (Google Cloud Run)
+
+The repo includes a production `Dockerfile` (Next.js standalone output, non-root, port 8080).
+
+```bash
+# one-time: store the Gemini key as a secret
+echo -n "YOUR_GEMINI_KEY" | gcloud secrets create gemini-api-key --data-file=-
+
+# build and deploy from source
+gcloud run deploy bhaavghar \
+  --source . \
+  --region asia-south1 \
+  --allow-unauthenticated \
+  --set-env-vars MARKET_DATA_MODE=snapshot \
+  --set-secrets GEMINI_API_KEY=gemini-api-key:latest
+```
+
+The Cloud Run service account needs the *Secret Manager Secret Accessor* role on the secret.
+Without the secret, the app still runs in rules-only mode.
+
+## Environment variables
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | No | Enables Gemini parsing and explanations |
+| `GEMINI_MODEL` | No | Gemini model id (default `gemini-3.6-flash`) |
+| `MARKET_DATA_MODE` | No | `snapshot` (default) or `live-with-fallback` |
+| `DATA_GOV_IN_API_KEY` | No | Only for live Agmarknet data via data.gov.in |
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run build` / `npm start` | Production build and serve |
+| `npm test` / `npm run test:coverage` | Unit tests / with coverage |
+| `npm run typecheck` / `npm run lint` | TypeScript strict check / ESLint |
+| `npm run check` | All three in one go |
+
+---
+
+## Assumptions and limitations
+
+- **Snapshot prices are illustrative demo data** in the Agmarknet format, not official records.
+  Live mode uses the real data.gov.in feed, but was developed against its documented format
+  without a live key, so verify it with your own key.
+- **Distances are approximate** road kilometres, bundled for 8 origins and 6 mandis.
+- **Cost defaults are typical figures, not official rates.** Commission, cess and hamali vary by
+  market and crop, which is why every one is a slider.
+- **Grade positioning** (FAQ = modal, average = 60%, below average = 25% of the min→modal band)
+  is a transparent heuristic, not an assaying result.
+- **Transit shrinkage** is a flat percentage per trip, not distance-scaled.
+- **Rate limiting** is in-memory per instance; a multi-instance deployment would use a shared store.
+- **Voice input** uses the browser's Web Speech API (best in Chrome/Edge, including Android);
+  other browsers fall back to typing.
+- **CSP** allows inline scripts, which Next.js needs without nonce-based rendering.
 
 ## Honesty note
 
-Net realizations are **estimates** built from reference prices and editable cost
-assumptions. Actual prices depend on the day's arrivals, the buyer, and the real quality of
-the lot. The bundled snapshot data is **illustrative demo data** in the Agmarknet format,
-not official market records.
+Net realizations are **estimates** built from reference prices and editable cost assumptions.
+Actual prices depend on the day's arrivals, the buyer, and the real quality of the lot.
+BhaavGhar says so on every verdict and every shared message.
 
 ## License
 
-MIT
+MIT, © 2026 Shravani Yalagatti

@@ -94,7 +94,7 @@ GEMINI_API_KEY=your-key-here
 - [x] Step 3: Deterministic net-realization & flip-point engine
 - [x] Step 4: Market data layer with provenance & staleness
 - [x] Step 5: Gemini intent parser & multilingual explainer
-- [ ] Step 6: Verdict UI, sliders, local-offer check, voice input, share card
+- [x] Step 6: Verdict UI, sliders, local-offer check, voice input, share card
 - [ ] Step 7: Final checks and full documentation
 
 ## How the engine decides
@@ -190,6 +190,29 @@ Gemini does exactly two jobs, and the app works fully without it.
 
 Both POST routes cap the body at 8 KB, validate with strict schemas, rate-limit per client,
 and return error codes with field names only (no stack traces or echoed values).
+
+## The screen
+
+One mobile-first page (`src/components/`), in English, हिंदी and मराठी.
+
+1. **Tell us** (`InputPanel`): type or speak (Web Speech API, `en-IN` / `hi-IN` / `mr-IN`)
+   a sentence like *"50 quintal soybean Ausa se, local offer 4150"*. Parsed fields appear as
+   chips; numbers the AI inferred are marked "check". The app switches to the language
+   the farmer used. Every field can also be set by hand.
+2. **Verdict card** (`VerdictCard`): the best option, estimated ₹/qtl and total in hand,
+   the **price trap** (a higher advertised price that pays less), the **local offer check**
+   (take it, or the minimum to ask for), and badges for data source and freshness.
+3. **In simple words** (`ExplanationPanel`): the template explanation instantly; an
+   optional "Explain with AI" button asks Gemini through `/api/decide`.
+4. **What would change the answer** (`FlipPoints`): every flip point for the runner-up.
+5. **Your costs** (`CostSliders`): freight, trip cost, truck size, hamali, commission,
+   cess and transit loss. The engine runs in the browser, so the verdict updates instantly.
+6. **Where the money goes** (`OptionBreakdown`): advertised − costs = net for every option,
+   with cost bars on a shared scale.
+7. **Share on WhatsApp** (`ShareCard`): plain-text summary with the date stamp and
+   disclaimer, a `wa.me` link and a Copy button.
+
+On phones a sticky bar keeps the current verdict visible while sliders move.
 
 ## Honesty note
 

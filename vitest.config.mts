@@ -13,7 +13,8 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     coverage: {
       provider: "v8",
-      include: ["src/engine/**", "src/data/**", "src/ai/**", "src/schemas/**", "src/lib/**"],
+      include: ["src/{engine,data,ai,schemas,lib}/**/*.ts"],
+      exclude: ["src/**/index.ts"],
       reporter: ["text", "html"],
     },
   },

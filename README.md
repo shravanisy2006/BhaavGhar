@@ -91,11 +91,37 @@ GEMINI_API_KEY=your-key-here
 
 - [x] Step 1: Stack and project setup
 - [x] Step 2: Repository structure, config, security headers, domain schemas, tests
-- [ ] Step 3: Deterministic net-realization & flip-point engine
+- [x] Step 3: Deterministic net-realization & flip-point engine
 - [ ] Step 4: Market data layer with provenance & staleness
 - [ ] Step 5: Gemini intent parser & multilingual explainer
 - [ ] Step 6: Verdict UI, sliders, local-offer check, voice input, share card
 - [ ] Step 7: Final checks and full documentation
+
+## How the engine decides
+
+All rupee figures come from pure functions in `src/engine/`, never from the LLM.
+
+For each mandi (the farmer takes the lot to market):
+
+```
+grade price  = min + position × (modal − min)        FAQ 1.0 · Average 0.6 · Below avg 0.25
+sold qty     = quantity × (1 − transit shrinkage %)
+gross        = grade price × sold qty
+freight      = vehicles × (trip fixed cost + ₹/km × distance) × (your qtl ÷ load on truck)
+take-home    = gross − commission % − cess % − hamali × quantity − freight
+```
+
+A local buyer's offer is simply offer × quantity (farm-gate, buyer collects).
+
+Per-quintal deductions are itemized so that **headline − deductions = net** holds exactly,
+which the tests check for every grade.
+
+**Flip points.** For the winner and runner-up, the engine finds the value of each input at
+which the runner-up would overtake, holding everything else fixed. Take-home is linear in
+every cost assumption, so those thresholds are solved exactly. Lot size and shared-truck
+pool size change the number of vehicles, so they are scanned in whole quintals. Example
+from the tests: *Pune beats Latur only if freight drops below ₹30.16/km, or the lot (or a
+shared truck) reaches 40 qtl.*
 
 ## Honesty note
 

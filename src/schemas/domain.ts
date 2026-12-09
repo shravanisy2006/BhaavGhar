@@ -109,6 +109,8 @@ export const DecisionInputSchema = z
     path: ["sharedTruckPoolQtl"],
   });
 export type DecisionInput = z.infer<typeof DecisionInputSchema>;
+/** Decision input before defaults are applied (what callers and API bodies send). */
+export type DecisionInputRaw = z.input<typeof DecisionInputSchema>;
 
 // ---------- Gemini intent parsing output ----------
 

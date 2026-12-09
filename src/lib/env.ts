@@ -7,7 +7,7 @@ import { z } from "zod";
  */
 const EnvSchema = z.object({
   GEMINI_API_KEY: z.string().trim().optional().transform((v) => (v ? v : undefined)),
-  GEMINI_MODEL: z.string().trim().min(1).default("gemini-2.5-flash"),
+  GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.6-flash"),
   MARKET_DATA_MODE: z.enum(["snapshot", "live-with-fallback"]).default("snapshot"),
   DATA_GOV_IN_API_KEY: z.string().trim().optional().transform((v) => (v ? v : undefined)),
 });

@@ -83,7 +83,7 @@ GEMINI_API_KEY=your-key-here
 | Variable | Required | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | No | Enables Gemini parsing and explanations |
-| `GEMINI_MODEL` | No | Gemini model id (default `gemini-2.5-flash`) |
+| `GEMINI_MODEL` | No | Gemini model id (default `gemini-3.6-flash`) |
 | `MARKET_DATA_MODE` | No | `snapshot` (default) or `live-with-fallback` |
 | `DATA_GOV_IN_API_KEY` | No | Only for live Agmarknet data via data.gov.in |
 
@@ -93,7 +93,7 @@ GEMINI_API_KEY=your-key-here
 - [x] Step 2: Repository structure, config, security headers, domain schemas, tests
 - [x] Step 3: Deterministic net-realization & flip-point engine
 - [x] Step 4: Market data layer with provenance & staleness
-- [ ] Step 5: Gemini intent parser & multilingual explainer
+- [x] Step 5: Gemini intent parser & multilingual explainer
 - [ ] Step 6: Verdict UI, sliders, local-offer check, voice input, share card
 - [ ] Step 7: Final checks and full documentation
 
@@ -153,6 +153,43 @@ snapshot and reports the reason; the API key never appears in logs or errors.
   truck (100 qtl) flips the verdict to Pune.
 - *50 qtl tur from Ausa*: here the farther Pune market genuinely pays more, so the app
   says so.
+
+## AI layer (Gemini) and its guardrails
+
+Gemini does exactly two jobs, and the app works fully without it.
+
+| Job | With Gemini | Without a key, or if Gemini fails |
+|---|---|---|
+| Read a farmer's sentence (English / Hindi / Marathi) into fields | `src/ai/intentParser.ts` | Deterministic rule parser (`src/ai/ruleParser.ts`) |
+| Explain the verdict in plain language | `src/ai/explainer.ts` | Hand-written templates in all three languages (`src/ai/templates.ts`) |
+
+**Guardrails**
+
+1. **No arithmetic by the model.** The engine's results are turned into a *facts sheet* of
+   pre-formatted values (`src/ai/facts.ts`). Gemini may only rephrase it.
+2. **Number guard.** Every number in Gemini's explanation (Western or Devanagari digits)
+   must already be in the facts sheet. One invented number rejects the whole answer and the
+   template is used (`src/ai/numberGuard.ts`).
+3. **Strict schemas.** Gemini is asked for JSON against a schema generated from Zod, and its
+   reply is validated again with `.strict()` Zod schemas. Extra or out-of-range fields reject it.
+4. **Untrusted input.** Farmer text is normalized, stripped of control characters and angle
+   brackets, length-capped, wrapped in `<farmer_message>` tags and declared as data in the
+   system prompt (`src/ai/sanitize.ts`).
+5. **Confirm before compute.** Parsed fields come back as chips for the farmer to confirm.
+   Numbers the model inferred from words (e.g. "पचास" → 50) are flagged as unverified.
+6. **The disclaimer is never AI-written.** The caution line (estimate, data date, staleness,
+   demo-data label) always comes from the template.
+
+### API routes
+
+| Route | Purpose |
+|---|---|
+| `POST /api/parse` `{ text }` | Sentence → fields to confirm. Never computes prices. |
+| `POST /api/decide` `{ input, language }` | Server fetches market data, runs the engine, explains. Never trusts a client-sent verdict. |
+| `GET /api/health` | Capability flags only |
+
+Both POST routes cap the body at 8 KB, validate with strict schemas, rate-limit per client,
+and return error codes with field names only (no stack traces or echoed values).
 
 ## Honesty note
 

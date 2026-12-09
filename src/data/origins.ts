@@ -18,6 +18,20 @@ export const DISTANCE_NOTE = "Approximate road distances, rounded to 5 km. Edit 
 
 export const ORIGINS = [
   {
+    id: "latur",
+    name: "Latur",
+    district: "Latur",
+    aliases: ["latur", "लातूर", "लातुर"],
+    distancesKm: {
+      "latur-apmc": 5,
+      "solapur-apmc": 110,
+      "pune-apmc": 345,
+      "akola-apmc": 330,
+      "nashik-apmc": 420,
+      "kolhapur-apmc": 360,
+    },
+  },
+  {
     id: "ausa",
     name: "Ausa",
     district: "Latur",

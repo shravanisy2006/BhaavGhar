@@ -1,0 +1,132 @@
+import { z } from "zod";
+
+/**
+ * Domain contracts shared by every layer (engine, data, ai, UI).
+ * All external input (forms, API bodies, Gemini output, live market feeds)
+ * must pass through one of these schemas before it is used.
+ *
+ * Money is always ₹ per quintal (₹/qtl) unless a field says otherwise.
+ */
+
+// ---------- Enumerations ----------
+
+export const COMMODITIES = ["soybean", "tur", "cotton", "onion", "chana"] as const;
+export const CommoditySchema = z.enum(COMMODITIES);
+export type Commodity = z.infer<typeof CommoditySchema>;
+
+/** FAQ = Fair Average Quality, the grade mandi modal prices usually reflect. */
+export const QUALITY_GRADES = ["FAQ", "AVERAGE", "BELOW_AVERAGE"] as const;
+export const QualityGradeSchema = z.enum(QUALITY_GRADES);
+export type QualityGrade = z.infer<typeof QualityGradeSchema>;
+
+export const FRESHNESS_LEVELS = ["FRESH", "AGING", "STALE"] as const;
+export const FreshnessSchema = z.enum(FRESHNESS_LEVELS);
+export type Freshness = z.infer<typeof FreshnessSchema>;
+
+export const LANGUAGES = ["en", "hi", "mr"] as const;
+export const LanguageSchema = z.enum(LANGUAGES);
+export type Language = z.infer<typeof LanguageSchema>;
+
+/** Where a market quote came from. "snapshot" data is illustrative demo data. */
+export const SOURCE_KINDS = ["snapshot", "live"] as const;
+export const SourceKindSchema = z.enum(SOURCE_KINDS);
+export type SourceKind = z.infer<typeof SourceKindSchema>;
+
+// ---------- Shared primitives ----------
+
+const Rupees = z.number().finite().nonnegative();
+const Percent = z.number().finite().min(0).max(100);
+const Slug = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lowercase slug, e.g. latur-apmc")
+  .max(64);
+
+// ---------- Market data ----------
+
+/** One reference price quote for one commodity at one mandi on one date. */
+export const MarketQuoteSchema = z
+  .object({
+    source: z.string().min(1).max(200),
+    sourceKind: SourceKindSchema,
+    mandiId: Slug,
+    mandiName: z.string().min(1).max(120),
+    district: z.string().min(1).max(80),
+    commodity: CommoditySchema,
+    gradeBasis: z.string().min(1).max(80),
+    unit: z.literal("INR_PER_QUINTAL"),
+    minPrice: Rupees,
+    modalPrice: Rupees,
+    maxPrice: Rupees,
+    asOfDate: z.iso.date(),
+  })
+  .strict()
+  .refine((q) => q.minPrice <= q.modalPrice && q.modalPrice <= q.maxPrice, {
+    message: "prices must satisfy min ≤ modal ≤ max",
+    path: ["modalPrice"],
+  });
+export type MarketQuote = z.infer<typeof MarketQuoteSchema>;
+
+// ---------- Cost assumptions (all user-editable via sliders) ----------
+
+/**
+ * Transport is modelled as hiring a vehicle for a trip:
+ *   trip cost = tripFixedCost + vehicleRatePerKm × distanceKm
+ * That cost is shared across every quintal on the vehicle, which is exactly
+ * why pooling a shared truck lowers each farmer's per-quintal freight.
+ */
+export const CostAssumptionsSchema = z
+  .object({
+    vehicleRatePerKm: z.number().finite().min(0).max(500),
+    tripFixedCost: z.number().finite().min(0).max(50_000),
+    vehicleCapacityQtl: z.number().finite().positive().max(500),
+    hamaliPerQtl: z.number().finite().min(0).max(1_000),
+    commissionPct: Percent.max(15),
+    mandiCessPct: Percent.max(10),
+    transitShrinkagePct: Percent.max(20),
+  })
+  .strict();
+export type CostAssumptions = z.infer<typeof CostAssumptionsSchema>;
+
+// ---------- Decision request ----------
+
+export const DecisionInputSchema = z
+  .object({
+    commodity: CommoditySchema,
+    quantityQtl: z.number().finite().positive().max(10_000),
+    originId: Slug,
+    qualityGrade: QualityGradeSchema,
+    /** True unless the grade came from a lab/assaying report. Shown as a flag in the UI. */
+    gradeIsEstimated: z.boolean().default(true),
+    /** Optional farm-gate offer from an adatiya / local trader, ₹/qtl. */
+    localBuyerOfferPerQtl: z.number().finite().positive().max(1_000_000).optional(),
+    /** Optional total pooled lot (including this farmer's own quantity) for a shared truck. */
+    sharedTruckPoolQtl: z.number().finite().positive().max(10_000).optional(),
+    costs: CostAssumptionsSchema,
+  })
+  .strict()
+  .refine((d) => d.sharedTruckPoolQtl === undefined || d.sharedTruckPoolQtl >= d.quantityQtl, {
+    message: "the pooled lot must include your own quantity",
+    path: ["sharedTruckPoolQtl"],
+  });
+export type DecisionInput = z.infer<typeof DecisionInputSchema>;
+
+// ---------- Gemini intent parsing output ----------
+
+/**
+ * What Gemini is allowed to return when parsing a farmer's sentence.
+ * Every field is optional: missing fields are asked for in the UI,
+ * and every parsed field is shown as a chip for the farmer to confirm.
+ * Gemini never returns prices it computed, only values the user said.
+ */
+export const ParsedIntentSchema = z
+  .object({
+    commodity: CommoditySchema.optional(),
+    quantityQtl: z.number().finite().positive().max(10_000).optional(),
+    originText: z.string().trim().min(1).max(80).optional(),
+    qualityGrade: QualityGradeSchema.optional(),
+    localBuyerOfferPerQtl: z.number().finite().positive().max(1_000_000).optional(),
+    sharedTruckPoolQtl: z.number().finite().positive().max(10_000).optional(),
+    detectedLanguage: LanguageSchema.optional(),
+  })
+  .strict();
+export type ParsedIntent = z.infer<typeof ParsedIntentSchema>;

@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@theme {
+  --color-soil-50: #fbf7f1;
+  --color-soil-900: #2b1d0e;
+  --color-leaf-600: #15803d;
+  --color-leaf-700: #166534;
+  --color-turmeric-500: #d97706;
+  --color-chilli-600: #b91c1c;
+  --font-sans: system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--color-soil-50);
+  color: var(--color-soil-900);
+}
